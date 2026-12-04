@@ -1,0 +1,7 @@
+# Solo para depurar: publica el Ollama del compose en el anfitrión en OLLAMA_HOST_PORT (por defecto 11435,
+# NUNCA 11434, para no chocar con un Ollama nativo).
+# Uso: docker compose -f docker-compose.yml -f docker-compose.debug.yml up -d
+services:
+  ollama:
+    ports:
+      - "127.0.0.1:${OLLAMA_HOST_PORT:-11435}:11434"

@@ -1,0 +1,40 @@
+# Override para la PC del laboratorio (GPU NVIDIA RTX 5070, arquitectura Blackwell sm_120).
+# Uso: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+#
+# - ai-service e indexer se construyen con PyTorch 2.7.x + CUDA 12.8 (wheels cu128), necesario para la serie RTX 50.
+# - ollama y ai-service reservan la GPU. El Ollama nativo del laboratorio NO se usa y no hay conflicto de
+#   puertos: el Ollama del compose no se publica en el anfitrión (ver docker-compose.debug.yml para 11435).
+
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+
+services:
+  ollama:
+    <<: *gpu
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+
+  ai-service:
+    <<: *gpu
+    build:
+      context: ./ai-service
+      args:
+        TORCH_VARIANT: cu128
+    image: radioasist/ai-service:gpu
+    environment:
+      DEVICE: cuda
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+
+  indexer:
+    <<: *gpu
+    image: radioasist/ai-service:gpu
+    environment:
+      DEVICE: cuda

@@ -1,0 +1,51 @@
+# ---- Configuración local y secretos (solo se suben .env.example y .env.lab.example) ----
+.env
+.env.*
+!.env.example
+!.env.lab.example
+*.pem
+*.key
+
+# ---- Datos, volúmenes y cachés (modelos HF, modelos Ollama, imágenes del índice, Postgres) ----
+.docker-data/
+docker-data/
+pg_data/
+hf_cache/
+ollama_models/
+ai_data/
+images_data/
+*.db
+*.sqlite
+*.sqlite3
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---- Node / frontend ----
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+npm-debug.log*
+
+# ---- Temporales ----
+.tmp/
+tmp/
+*.log
+
+# ---- IDE y sistema ----
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store

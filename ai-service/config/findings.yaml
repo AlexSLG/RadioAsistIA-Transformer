@@ -1,0 +1,207 @@
+# Configuración base de hallazgos de RadioAsist IA.
+# Es el valor por defecto: el Administrador puede sobrescribir umbrales, prompts y pesos desde el
+# panel "Mantenimiento del modelo" (se guarda versionado en la tabla model_config).
+#
+# - prompts / negatives: prompts en inglés (BiomedCLIP se preentrenó con texto en inglés). Se promedian
+#   sus embeddings (prompt ensembling). La probabilidad zero-shot compara positivo vs. negación.
+# - threshold_present / threshold_doubtful: umbrales sobre el puntaje combinado (0-1).
+# - dataset_terms: términos de MeSH/Problems de Open-I que marcan el hallazgo como presente.
+
+version: 1
+
+fusion:
+  w_zero_shot: 0.4      # peso de la probabilidad zero-shot de BiomedCLIP
+  w_rag: 0.6            # peso de los votos de casos similares (kNN del RAG)
+
+zero_shot:
+  # softmax: p = sigmoid(escala * margen / temperatura)
+  # standardized: p = sigmoid(pendiente * z + logit(prevalencia)), con z = margen estandarizado
+  #   sobre el índice de referencia (estadísticas no supervisadas calculadas por el indexer).
+  calibration: standardized
+  temperature: 1.0
+  slope: 1.5
+
+rag:
+  k: 5                  # casos similares mostrados y enviados al LLM
+  k_votes: 15           # vecinos usados para los votos por hallazgo
+  knowledge_per_finding: 2
+
+heatmap:
+  method: gradcam       # gradcam | patch_sim
+  bbox_threshold: 0.55  # fracción del máximo del mapa para derivar la caja
+  blur_sigma: 6
+  thorax_mask: true     # restringe el mapa a la región torácica (segmentación clásica, sin entrenamiento)
+
+report:
+  max_findings_in_report: 5
+
+findings:
+  - key: normal
+    name_es: Sin hallazgos patológicos
+    heatmap: false
+    threshold_present: 0.55
+    threshold_doubtful: 0.40
+    prompts:
+      - "normal chest x-ray"
+      - "chest radiograph with no acute cardiopulmonary abnormality"
+      - "clear lungs and normal heart size on chest x-ray"
+    negatives:
+      - "abnormal chest x-ray"
+      - "chest radiograph with acute cardiopulmonary abnormality"
+      - "chest x-ray showing lung disease"
+    dataset_terms: ["normal"]
+    template_es: "No se identifican alteraciones pleuropulmonares ni cardiomediastínicas agudas evidentes."
+    template_es_doubtful: "No se identifican alteraciones agudas evidentes, aunque la valoración debe completarse con la clínica."
+    template_en: "The lungs are clear. The heart size is normal. No acute cardiopulmonary abnormality."
+    template_en_doubtful: "No definite acute cardiopulmonary abnormality."
+    impression_es: "Estudio sin hallazgos agudos evidentes"
+    impression_en: "No acute cardiopulmonary disease."
+
+  - key: cardiomegalia
+    name_es: Cardiomegalia
+    heatmap: true
+    threshold_present: 0.50
+    threshold_doubtful: 0.32
+    prompts:
+      - "cardiomegaly"
+      - "chest x-ray showing an enlarged cardiac silhouette"
+      - "the heart is enlarged on chest radiograph"
+    negatives:
+      - "normal heart size"
+      - "chest x-ray with normal cardiac silhouette"
+      - "the heart is not enlarged"
+    dataset_terms: ["Cardiomegaly"]
+    template_es: "Silueta cardíaca aumentada de tamaño, compatible con cardiomegalia."
+    template_es_doubtful: "Silueta cardíaca en el límite superior de la normalidad; no se descarta cardiomegalia leve."
+    template_en: "The heart is enlarged. Cardiomegaly."
+    template_en_doubtful: "The heart size is borderline enlarged."
+    impression_es: "Cardiomegalia"
+    impression_en: "Cardiomegaly."
+
+  - key: derrame_pleural
+    name_es: Derrame pleural
+    heatmap: true
+    threshold_present: 0.50
+    threshold_doubtful: 0.32
+    prompts:
+      - "pleural effusion"
+      - "chest x-ray showing blunting of the costophrenic angle"
+      - "fluid in the pleural space on chest radiograph"
+    negatives:
+      - "no pleural effusion"
+      - "sharp costophrenic angles"
+      - "chest x-ray without pleural fluid"
+    dataset_terms: ["Pleural Effusion"]
+    template_es: "Opacidad en el seno costofrénico con borramiento del ángulo, compatible con derrame pleural."
+    template_es_doubtful: "Discreto borramiento del ángulo costofrénico; no se descarta derrame pleural pequeño."
+    template_en: "There is a pleural effusion with blunting of the costophrenic angle."
+    template_en_doubtful: "Possible small pleural effusion."
+    impression_es: "Derrame pleural"
+    impression_en: "Pleural effusion."
+
+  - key: consolidacion_neumonia
+    name_es: Consolidación / neumonía
+    heatmap: true
+    threshold_present: 0.50
+    threshold_doubtful: 0.32
+    prompts:
+      - "pneumonia"
+      - "airspace consolidation in the lung"
+      - "chest x-ray showing lobar consolidation with air bronchograms"
+      - "pulmonary infiltrate"
+    negatives:
+      - "no pneumonia"
+      - "no focal consolidation"
+      - "clear lungs without infiltrates"
+    dataset_terms: ["Consolidation", "Pneumonia", "Infiltrate", "Airspace Disease"]
+    template_es: "Opacidad parenquimatosa de tipo consolidativo, que en el contexto clínico adecuado sugiere proceso neumónico."
+    template_es_doubtful: "Tenue aumento de densidad parenquimatoso; no se descarta consolidación incipiente."
+    template_en: "There is focal airspace consolidation, which may represent pneumonia."
+    template_en_doubtful: "Possible subtle airspace opacity."
+    impression_es: "Consolidación parenquimatosa sugestiva de neumonía"
+    impression_en: "Airspace disease, possibly pneumonia."
+
+  - key: neumotorax
+    name_es: Neumotórax
+    heatmap: true
+    urgent: true
+    threshold_present: 0.55
+    threshold_doubtful: 0.38
+    prompts:
+      - "pneumothorax"
+      - "chest x-ray showing a visible pleural line with absent lung markings"
+      - "collapsed lung with air in the pleural space"
+    negatives:
+      - "no pneumothorax"
+      - "lung markings extend to the chest wall"
+      - "chest x-ray without pleural air"
+    dataset_terms: ["Pneumothorax"]
+    template_es: "Se observa línea pleural visceral con ausencia de trama pulmonar periférica, compatible con neumotórax."
+    template_es_doubtful: "Hallazgo dudoso en la periferia pleural; no se descarta neumotórax, se sugiere correlación urgente."
+    template_en: "There is a pneumothorax."
+    template_en_doubtful: "Possible small pneumothorax."
+    impression_es: "Neumotórax (hallazgo que requiere atención prioritaria)"
+    impression_en: "Pneumothorax."
+
+  - key: atelectasia
+    name_es: Atelectasia
+    heatmap: true
+    threshold_present: 0.50
+    threshold_doubtful: 0.32
+    prompts:
+      - "atelectasis"
+      - "subsegmental atelectasis"
+      - "chest x-ray showing linear opacity from volume loss"
+    negatives:
+      - "no atelectasis"
+      - "fully expanded lungs"
+      - "chest x-ray without volume loss"
+    dataset_terms: ["Pulmonary Atelectasis", "Atelectases", "Atelectasis"]
+    template_es: "Opacidad lineal con signos de pérdida de volumen, en relación con atelectasia."
+    template_es_doubtful: "Tenue opacidad lineal que podría corresponder a atelectasia subsegmentaria."
+    template_en: "There is atelectasis."
+    template_en_doubtful: "Possible mild atelectasis."
+    impression_es: "Atelectasia"
+    impression_en: "Atelectasis."
+
+  - key: nodulo_masa
+    name_es: Nódulo / masa pulmonar
+    heatmap: true
+    threshold_present: 0.50
+    threshold_doubtful: 0.32
+    prompts:
+      - "pulmonary nodule"
+      - "lung mass"
+      - "chest x-ray showing a rounded opacity in the lung"
+    negatives:
+      - "no pulmonary nodule"
+      - "no lung mass"
+      - "chest x-ray without focal lung lesion"
+    dataset_terms: ["Nodule", "Mass", "Lung/nodule", "Pulmonary nodule"]
+    template_es: "Opacidad redondeada de bordes definidos en el parénquima pulmonar, sugestiva de nódulo; se recomienda caracterización adicional."
+    template_es_doubtful: "Posible opacidad nodular; se sugiere control o estudio complementario."
+    template_en: "There is a pulmonary nodule."
+    template_en_doubtful: "Possible pulmonary nodule."
+    impression_es: "Nódulo/masa pulmonar a caracterizar"
+    impression_en: "Pulmonary nodule."
+
+  - key: edema
+    name_es: Edema pulmonar
+    heatmap: true
+    threshold_present: 0.50
+    threshold_doubtful: 0.32
+    prompts:
+      - "pulmonary edema"
+      - "chest x-ray showing vascular congestion and interstitial edema"
+      - "bilateral perihilar opacities from pulmonary edema"
+    negatives:
+      - "no pulmonary edema"
+      - "no vascular congestion"
+      - "normal pulmonary vasculature"
+    dataset_terms: ["Pulmonary Edema", "Edema", "Pulmonary Congestion"]
+    template_es: "Aumento de la trama vascular e intersticial de predominio perihiliar, sugestivo de edema pulmonar."
+    template_es_doubtful: "Discreta prominencia de la trama vascular; no se descarta congestión o edema leve."
+    template_en: "There is pulmonary edema with vascular congestion."
+    template_en_doubtful: "Possible mild pulmonary vascular congestion."
+    impression_es: "Edema pulmonar"
+    impression_en: "Pulmonary edema."

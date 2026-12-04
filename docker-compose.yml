@@ -1,0 +1,182 @@
+# RadioAsist IA — compose base (100 % CPU, PC del equipo).
+# PC del laboratorio (RTX 5070): docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+name: radioasist
+
+x-ai-env: &ai-env
+  DATABASE_URL: postgresql://${POSTGRES_USER:-radioasist}:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD en .env}@db:5432/${POSTGRES_DB:-radioasist}
+  DEVICE: ${DEVICE:-cpu}
+  TORCH_THREADS: ${TORCH_THREADS:-0}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+  LLM_MODEL: ${LLM_MODEL:-qwen2.5:1.5b-instruct}
+  LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-60}
+  LLM_NUM_CTX: ${LLM_NUM_CTX:-4096}
+  BIOMEDCLIP_MODEL: ${BIOMEDCLIP_MODEL:-microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224}
+  TEXT_EMBED_MODEL: ${TEXT_EMBED_MODEL:-intfloat/multilingual-e5-small}
+  MODEL_VERSION: ${MODEL_VERSION:-radioasist-0.1.0}
+  HEATMAP_METHOD: ${HEATMAP_METHOD:-}
+  RAG_K: ${RAG_K:-0}
+  HF_DATASET: ${HF_DATASET:-ykumards/open-i}
+  N_INDEX_SAMPLES: ${N_INDEX_SAMPLES:-2500}
+  N_TEST_SAMPLES: ${N_TEST_SAMPLES:-400}
+  N_DEMO_IMAGES: ${N_DEMO_IMAGES:-10}
+  SEED: ${SEED:-42}
+  EVAL_REPORT_SAMPLES: ${EVAL_REPORT_SAMPLES:-30}
+  HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+  HF_HUB_DISABLE_TELEMETRY: "1"
+
+# Los datos pesados pueden ir a un disco con más espacio: en .env, IMAGES_DATA, AI_DATA, HF_CACHE y
+# OLLAMA_MODELS aceptan un nombre de volumen (por defecto) o una ruta del anfitrión (p. ej. ./.docker-data/hf_cache).
+x-ai-volumes: &ai-volumes
+  - ${IMAGES_DATA:-images}:/data/images
+  - ${AI_DATA:-ai_data}:/data/ai
+  - ${HF_CACHE:-hf_cache}:/models/hf
+  - ./demo_images:/demo_images
+  - ./data:/project_data
+  - ./reports:/reports
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-radioasist}
+      POSTGRES_USER: ${POSTGRES_USER:-radioasist}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD en .env}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT:-5440}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Ollama SIEMPRE en contenedor. Su puerto NO se publica en el anfitrión (evita chocar con un Ollama
+  # nativo en 11434). Para depurar: docker-compose.debug.yml lo publica en OLLAMA_HOST_PORT (11435).
+  ollama:
+    image: ollama/ollama:${OLLAMA_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - ${OLLAMA_MODELS:-ollama_models}:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  # Descarga el modelo la primera vez (si no está ya en el volumen ollama_models) y termina.
+  ollama-init:
+    image: ollama/ollama:${OLLAMA_IMAGE_TAG:-latest}
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:1.5b-instruct}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if ollama show "$${LLM_MODEL}" >/dev/null 2>&1; then
+          echo "Modelo $${LLM_MODEL} ya presente en el volumen."
+        else
+          echo "Descargando $${LLM_MODEL} (solo la primera vez)..."
+          ollama pull "$${LLM_MODEL}"
+        fi
+
+  ai-service:
+    build:
+      context: ./ai-service
+      args:
+        TORCH_VARIANT: ${TORCH_VARIANT:-cpu}
+    image: radioasist/ai-service:${AI_IMAGE_TAG:-cpu}
+    restart: unless-stopped
+    environment: *ai-env
+    volumes: *ai-volumes
+    ports:
+      - "127.0.0.1:${AI_SERVICE_PORT:-8011}:8001"
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8001/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 900s   # la primera vez descarga ~1.3 GB de pesos a hf_cache
+
+  # Job de una sola ejecución: descarga el subconjunto de HF, calcula embeddings y llena el RAG.
+  # Uso: docker compose --profile tools run --rm indexer
+  indexer:
+    image: radioasist/ai-service:${AI_IMAGE_TAG:-cpu}
+    profiles: ["tools"]
+    environment: *ai-env
+    volumes: *ai-volumes
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "indexer.run", "--all"]
+
+  backend:
+    build: ./backend
+    image: radioasist/backend:latest
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-radioasist}:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD en .env}@db:5432/${POSTGRES_DB:-radioasist}
+      AI_SERVICE_URL: http://ai-service:8001
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET en .env}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-480}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8088}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+      IMAGES_DIR: /data/images
+      DEMO_DIR: /demo_images
+      DEMO_MEDICO_PASSWORD: ${DEMO_MEDICO_PASSWORD:-}
+      DEMO_ASISTENTE_PASSWORD: ${DEMO_ASISTENTE_PASSWORD:-}
+      DEMO_PACIENTE_PASSWORD: ${DEMO_PACIENTE_PASSWORD:-}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
+    volumes:
+      - ${IMAGES_DATA:-images}:/data/images
+      - ./demo_images:/demo_images:ro
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8010}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  frontend:
+    build: ./frontend
+    image: radioasist/frontend:latest
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8088}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pg_data:
+  images:
+  ai_data:
+  hf_cache:
+  ollama_models:
