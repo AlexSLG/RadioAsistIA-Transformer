@@ -112,6 +112,8 @@ def _test_metrics_summary() -> dict | None:
     except Exception:  # noqa: BLE001
         return None
     models = m.get("classification", {}).get("models", {})
+    order = ["zero_shot", "zero_shot_rag", "probe_linear", "probe_mlp", "ensemble"]
+    models = dict(sorted(models.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 99))
     return {"created": m.get("created"), "n_test": m.get("classification", {}).get("n"),
             "models": {k: {"label": v.get("label"), "auc_macro": v.get("auc_macro"), "f1_macro": v.get("f1_macro"),
                            "auc_macro_ci95": v.get("bootstrap", {}).get("auc_macro_ci95"),

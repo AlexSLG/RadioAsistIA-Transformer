@@ -34,7 +34,7 @@ export default function DoctorHome() {
         <Stat label="Informes por firmar" value={data.resumen.por_firmar} icon={<FileClock className="h-5 w-5" />} tone="violet" />
         <Stat label="Firmados hoy" value={data.resumen.firmados_hoy} icon={<CheckCircle2 className="h-5 w-5" />} tone="green" />
       </div>
-      <div className="grid gap-5 xl:grid-cols-[1.3fr_1fr]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card title="Citas del día" padded={false}>
           {data.citas_hoy.length === 0 ? <Empty icon={<CalendarDays className="h-5 w-5" />} title="No tiene citas programadas hoy" /> : (
             <table className="w-full">
@@ -42,9 +42,9 @@ export default function DoctorHome() {
               <tbody className="divide-y divide-slate-100">
                 {data.citas_hoy.map((a) => (
                   <tr key={a.id} className="hover:bg-slate-50">
-                    <td className="td font-medium tabular-nums">{fmtTime(a.fecha_hora)}</td>
-                    <td className="td"><Link className="font-medium text-brand-800 hover:underline" to={`/medico/pacientes/${a.patient_id}`}>{a.paciente}</Link></td>
-                    <td className="td text-slate-600">{a.motivo}</td>
+                    <td className="td whitespace-nowrap font-medium tabular-nums">{fmtTime(a.fecha_hora)}</td>
+                    <td className="td whitespace-nowrap"><Link className="font-medium text-brand-800 hover:underline" to={`/medico/pacientes/${a.patient_id}`}>{a.paciente}</Link></td>
+                    <td className="td max-w-[22rem] text-slate-600"><span className="line-clamp-2" title={a.motivo}>{a.motivo}</span></td>
                     <td className="td"><Badge tone={apptTone(a.estado)}>{APPT_LABEL[a.estado]}</Badge></td>
                   </tr>
                 ))}

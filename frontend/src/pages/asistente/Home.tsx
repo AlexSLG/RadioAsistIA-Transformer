@@ -27,9 +27,9 @@ export default function AssistantHome() {
         {data.citas_hoy.length === 0 ? <Empty icon={<CalendarDays className="h-5 w-5" />} title="No hay citas para hoy" /> : (
           <table className="w-full"><thead className="bg-slate-50"><tr><th className="th">Hora</th><th className="th">Paciente</th><th className="th">Médico</th><th className="th">Motivo</th><th className="th">Estado</th></tr></thead>
             <tbody className="divide-y divide-slate-100">{data.citas_hoy.map((a) => (
-              <tr key={a.id}><td className="td font-medium tabular-nums">{fmtTime(a.fecha_hora)}</td>
-                <td className="td"><Link className="font-medium text-brand-800 hover:underline" to={`/asistente/pacientes/${a.patient_id}`}>{a.paciente}</Link></td>
-                <td className="td">{a.medico}</td><td className="td text-slate-600">{a.motivo}</td><td className="td"><Badge tone={apptTone(a.estado)}>{APPT_LABEL[a.estado]}</Badge></td></tr>))}
+              <tr key={a.id}><td className="td whitespace-nowrap font-medium tabular-nums">{fmtTime(a.fecha_hora)}</td>
+                <td className="td whitespace-nowrap"><Link className="font-medium text-brand-800 hover:underline" to={`/asistente/pacientes/${a.patient_id}`}>{a.paciente}</Link></td>
+                <td className="td whitespace-nowrap">{a.medico}</td><td className="td max-w-[22rem] text-slate-600"><span className="line-clamp-2" title={a.motivo}>{a.motivo}</span></td><td className="td"><Badge tone={apptTone(a.estado)}>{APPT_LABEL[a.estado]}</Badge></td></tr>))}
             </tbody></table>
         )}
       </Card>
