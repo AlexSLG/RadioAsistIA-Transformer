@@ -228,7 +228,7 @@ RadioAsist necesita ~6–7 GB; si otro proceso tiene un modelo grande cargado, d
 **Despliegue en Ubuntu desde el repositorio:**
 
 ```bash
-git clone https://github.com/AlexSLG/Modelo-Transformer-Medico.git radioasist && cd radioasist
+git clone https://github.com/AlexSLG/RadioAsistIA-Transformer.git radioasist && cd radioasist
 cp .env.lab.example .env && nano .env   # JWT_SECRET, POSTGRES_PASSWORD, DEMO_*_PASSWORD
 make gpu-check && make up-gpu && make index GPU=1 && make seed
 ```
