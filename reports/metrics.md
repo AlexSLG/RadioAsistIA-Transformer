@@ -1,6 +1,6 @@
 # Métricas de evaluación — RadioAsist IA (Sprint 3, versión final)
 
-Fecha: 2026-12-11 04:46 · dispositivo: `cpu` · visión: `microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224` (congelado) · LLM: `qwen2.5:1.5b-instruct` · configuración v7 · semilla 42
+Fecha: 2026-12-11 05:30 · dispositivo: `cpu` · visión: `microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224` (congelado) · LLM: `qwen2.5:1.5b-instruct` · configuración v7 · semilla 42
 
 **Conjunto de prueba:** los mismos 400 estudios de Open-I de la línea base (`data/splits.json`), nunca indexados en el RAG, nunca usados para entrenar ni para elegir umbrales o pesos. Umbrales, pesos del ensamble y parada temprana se eligieron en **validación**.
 
@@ -85,10 +85,10 @@ Los tres generadores reciben los mismos hallazgos (modo desplegado); cambia la r
 | Variante | BLEU-4 | ROUGE-L | BERTScore F1 | Informes LLM / plantilla |
 |---|---|---|---|---|
 | Plantilla (sin LLM, sin RAG) | 0.024 | 0.178 | 0.810 | 0 / 30 |
-| LLM sin RAG | 0.019 | 0.156 | 0.780 | 30 / 0 |
-| LLM con RAG (casos + conocimiento, few-shot) | 0.038 | 0.216 | 0.822 | 30 / 0 |
+| LLM sin RAG | 0.019 | 0.157 | 0.782 | 30 / 0 |
+| LLM con RAG (casos + conocimiento, few-shot) | 0.037 | 0.217 | 0.824 | 30 / 0 |
 
-BERTScore con `distilbert-base-uncased`. Tiempo medio del LLM por informe: 9.3 s.
+BERTScore con `distilbert-base-uncased`. Tiempo medio del LLM por informe: 9.1 s.
 Las métricas de texto miden solapamiento con un único informe de referencia; no miden corrección clínica.
 
 Línea base (Sprint 2, prompt anterior): LLM con RAG ROUGE-L 0.108, BERTScore 0.734.
@@ -101,15 +101,15 @@ No evaluado: Open-I no trae cajas delimitadoras y la evaluación externa con NIH
 
 | Etapa | Media (ms) | p95 (ms) |
 |---|---|---|
-| imagen_ms | 305 | 637 |
-| rag_casos_ms | 79 | 153 |
-| mapas_ms | 1148 | 3296 |
-| rag_conocimiento_ms | 108 | 333 |
-| informe_ms | 13690 | 28658 |
-| total_ms | 15331 | 33048 |
+| imagen_ms | 380 | 991 |
+| rag_casos_ms | 85 | 149 |
+| mapas_ms | 1583 | 5097 |
+| rag_conocimiento_ms | 173 | 649 |
+| informe_ms | 12211 | 24556 |
+| total_ms | 14434 | 30968 |
 
-Modo de redacción en estas corridas: {'llm': 10}. Inferencia de las 3 fuentes sobre el embedding: 263.4 ms por estudio (lote).
-Memoria máxima del proceso de evaluación (RSS): 3312 MB. El LLM corre en el contenedor de Ollama y su memoria no se incluye.
+Modo de redacción en estas corridas: {'llm': 10}. Inferencia de las 3 fuentes sobre el embedding: 257.9 ms por estudio (lote).
+Memoria máxima del proceso de evaluación (RSS): 3399 MB. El LLM corre en el contenedor de Ollama y su memoria no se incluye.
 
 ## Análisis de errores
 

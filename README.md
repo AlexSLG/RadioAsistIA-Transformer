@@ -55,10 +55,10 @@ Pesos del ensamble elegidos en validación: zero-shot 0,0 · RAG 0,2 · probe 0,
 | Variante | BLEU-4 | ROUGE-L | BERTScore F1 | Informes LLM / plantilla |
 |---|---|---|---|---|
 | Plantilla (sin LLM, sin RAG) | 0.024 | 0.178 | 0.810 | 0 / 30 |
-| LLM sin RAG | 0.019 | 0.156 | 0.780 | 30 / 0 |
-| LLM con RAG (casos + conocimiento, few-shot) | 0.038 | 0.216 | 0.822 | 30 / 0 |
+| LLM sin RAG | 0.019 | 0.157 | 0.782 | 30 / 0 |
+| LLM con RAG (casos + conocimiento, few-shot) | 0.037 | 0.217 | 0.824 | 30 / 0 |
 
-Latencia en CPU (mediana): ~15 s por análisis completo (visión 0,3 s, mapas 1,1 s, LLM 13,7 s).
+Latencia en CPU (mediana): ~14 s por análisis completo (visión 0,3 s, mapas 1,1 s, LLM ~13 s).
 <!-- RESULTADOS:FIN -->
 
 Detalle completo (AUC/F1/precisión/sensibilidad por hallazgo, sesgo por sexo, latencias, memoria, E2 del texto):
