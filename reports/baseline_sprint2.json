@@ -1,0 +1,351 @@
+{
+  "date": "2026-12-04 05:59",
+  "seed": 42,
+  "device": "cpu",
+  "vision_model": "microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224",
+  "llm_model": "qwen2.5:1.5b-instruct",
+  "config_version": 4,
+  "bertscore_model": "distilbert-base-uncased",
+  "classification": {
+    "n": 400,
+    "per_finding": {
+      "normal": {
+        "name": "Sin hallazgos patológicos",
+        "positives": 147,
+        "threshold": 0.39,
+        "zero_shot": {
+          "auc": 0.717915624747923,
+          "f1": 0.6288659793814433,
+          "precision": 0.5062240663900415,
+          "recall": 0.8299319727891157,
+          "confusion": {
+            "tp": 122,
+            "fp": 119,
+            "fn": 25,
+            "tn": 134
+          }
+        },
+        "zero_shot_rag": {
+          "auc": 0.7593503804683928,
+          "f1": 0.6288659793814433,
+          "precision": 0.5062240663900415,
+          "recall": 0.8299319727891157,
+          "confusion": {
+            "tp": 122,
+            "fp": 119,
+            "fn": 25,
+            "tn": 134
+          }
+        }
+      },
+      "cardiomegalia": {
+        "name": "Cardiomegalia",
+        "positives": 35,
+        "threshold": 0.34,
+        "zero_shot": {
+          "auc": 0.8299021526418786,
+          "f1": 0.40425531914893614,
+          "precision": 0.3220338983050847,
+          "recall": 0.5428571428571428,
+          "confusion": {
+            "tp": 19,
+            "fp": 40,
+            "fn": 16,
+            "tn": 325
+          }
+        },
+        "zero_shot_rag": {
+          "auc": 0.8440313111545987,
+          "f1": 0.4533333333333333,
+          "precision": 0.425,
+          "recall": 0.4857142857142857,
+          "confusion": {
+            "tp": 17,
+            "fp": 23,
+            "fn": 18,
+            "tn": 342
+          }
+        }
+      },
+      "derrame_pleural": {
+        "name": "Derrame pleural",
+        "positives": 13,
+        "threshold": 0.24,
+        "zero_shot": {
+          "auc": 0.8481415225601272,
+          "f1": 0.2727272727272727,
+          "precision": 0.1935483870967742,
+          "recall": 0.46153846153846156,
+          "confusion": {
+            "tp": 6,
+            "fp": 25,
+            "fn": 7,
+            "tn": 362
+          }
+        },
+        "zero_shot_rag": {
+          "auc": 0.8518187239117472,
+          "f1": 0.37037037037037035,
+          "precision": 0.35714285714285715,
+          "recall": 0.38461538461538464,
+          "confusion": {
+            "tp": 5,
+            "fp": 9,
+            "fn": 8,
+            "tn": 378
+          }
+        }
+      },
+      "consolidacion_neumonia": {
+        "name": "Consolidación / neumonía",
+        "positives": 22,
+        "threshold": 0.29,
+        "zero_shot": {
+          "auc": 0.855940355940356,
+          "f1": 0.32786885245901637,
+          "precision": 0.2564102564102564,
+          "recall": 0.45454545454545453,
+          "confusion": {
+            "tp": 10,
+            "fp": 29,
+            "fn": 12,
+            "tn": 349
+          }
+        },
+        "zero_shot_rag": {
+          "auc": 0.8677849927849928,
+          "f1": 0.4,
+          "precision": 0.4444444444444444,
+          "recall": 0.36363636363636365,
+          "confusion": {
+            "tp": 8,
+            "fp": 10,
+            "fn": 14,
+            "tn": 368
+          }
+        }
+      },
+      "neumotorax": {
+        "name": "Neumotórax",
+        "positives": 3,
+        "threshold": 0.55,
+        "zero_shot": {
+          "auc": 0.4794290512174643,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "confusion": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 3,
+            "tn": 396
+          }
+        },
+        "zero_shot_rag": {
+          "auc": 0.4727120067170445,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "confusion": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "tn": 397
+          }
+        }
+      },
+      "atelectasia": {
+        "name": "Atelectasia",
+        "positives": 34,
+        "threshold": 0.19,
+        "zero_shot": {
+          "auc": 0.45829315332690457,
+          "f1": 0.13986013986013987,
+          "precision": 0.09174311926605505,
+          "recall": 0.29411764705882354,
+          "confusion": {
+            "tp": 10,
+            "fp": 99,
+            "fn": 24,
+            "tn": 267
+          }
+        },
+        "zero_shot_rag": {
+          "auc": 0.6372950819672131,
+          "f1": 0.26666666666666666,
+          "precision": 0.21428571428571427,
+          "recall": 0.35294117647058826,
+          "confusion": {
+            "tp": 12,
+            "fp": 44,
+            "fn": 22,
+            "tn": 322
+          }
+        }
+      },
+      "nodulo_masa": {
+        "name": "Nódulo / masa pulmonar",
+        "positives": 12,
+        "threshold": 0.17,
+        "zero_shot": {
+          "auc": 0.6572164948453608,
+          "f1": 0.11538461538461539,
+          "precision": 0.075,
+          "recall": 0.25,
+          "confusion": {
+            "tp": 3,
+            "fp": 37,
+            "fn": 9,
+            "tn": 351
+          }
+        },
+        "zero_shot_rag": {
+          "auc": 0.6472293814432989,
+          "f1": 0.13793103448275862,
+          "precision": 0.11764705882352941,
+          "recall": 0.16666666666666666,
+          "confusion": {
+            "tp": 2,
+            "fp": 15,
+            "fn": 10,
+            "tn": 373
+          }
+        }
+      },
+      "edema": {
+        "name": "Edema pulmonar",
+        "positives": 9,
+        "threshold": 0.5,
+        "zero_shot": {
+          "auc": 0.936345552713839,
+          "f1": 0.35294117647058826,
+          "precision": 0.375,
+          "recall": 0.3333333333333333,
+          "confusion": {
+            "tp": 3,
+            "fp": 5,
+            "fn": 6,
+            "tn": 386
+          }
+        },
+        "zero_shot_rag": {
+          "auc": 0.9556692242114236,
+          "f1": 0.2,
+          "precision": 1.0,
+          "recall": 0.1111111111111111,
+          "confusion": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 8,
+            "tn": 391
+          }
+        }
+      }
+    },
+    "summary": {
+      "zero_shot": {
+        "auc_macro": 0.7228979884992317,
+        "f1_macro": 0.2802379194290015,
+        "precision_macro": 0.2274949659335265,
+        "recall_macro": 0.39579050151529144
+      },
+      "zero_shot_rag": {
+        "auc_macro": 0.7544863878323389,
+        "f1_macro": 0.30714592302932153,
+        "precision_macro": 0.3830930176358234,
+        "recall_macro": 0.33682712012543947
+      }
+    },
+    "timings_s": {
+      "embedding_mean": 0.24574876492247996,
+      "rag_scoring_mean": 0.04205323056499083
+    }
+  },
+  "reports": {
+    "plantilla_sin_llm": {
+      "bleu4": 0.00742404340835257,
+      "rougeL": 0.1339652589974984,
+      "bertscore_f1": 0.7692217230796814,
+      "generation_modes": {
+        "llm": 0,
+        "template": 30
+      }
+    },
+    "llm_sin_rag": {
+      "bleu4": 0.0004987811296606154,
+      "rougeL": 0.043839145483211786,
+      "bertscore_f1": 0.6815318465232849,
+      "generation_modes": {
+        "llm": 30,
+        "template": 0
+      }
+    },
+    "llm_con_rag": {
+      "bleu4": 0.011151416984337413,
+      "rougeL": 0.1079391636567694,
+      "bertscore_f1": 0.7336451411247253,
+      "generation_modes": {
+        "llm": 26,
+        "template": 4
+      }
+    },
+    "n": 30,
+    "llm_time_mean_s": 16.442487635849997,
+    "examples": [
+      {
+        "uid": "1944",
+        "reference": "Calcific density measuring approximately 25 mm projecting over right upper lung, seen well on PA view only. This may represent residua of a healed rib fracture, possibly an osteocartilaginous lesion, or conceivably a granuloma which is difficult to see on the lateral view. This could be followed up in 6 months to confirm stability. Azygos fissure incidentally noted. Lungs overall well expanded and clear. Mediastinal contour in normal limits. No acute cardiopulmonary abnormality identified.",
+        "plantilla_sin_llm": "There is a pulmonary nodule. There is atelectasis. Possible small pleural effusion. Pulmonary nodule. Atelectasis. Possible pleural effusion.",
+        "llm_sin_rag": "Pulmonary nodule present with a probability of 0.54. Atelectasis present with a probability of 0.53. Possible small pleural effusion with a probability of 0.15. There are pulmonary nodules, atelectasis, and a possible small pleural effusion.",
+        "llm_con_rag": "Pulmonary nodule, approximately 2 cm in diameter, located in the right upper lobe. Atelectasis, present, with possible bilateral involvement. Pulmonary nodule and bilateral atelectasis detected."
+      },
+      {
+        "uid": "756",
+        "reference": "Normal cardiomediastinal silhouette. No airspace consolidation, pneumothorax, pleural effusion, or pulmonary edema. No acute bony abnormality. No acute cardiopulmonary disease.",
+        "plantilla_sin_llm": "There is atelectasis. Atelectasis.",
+        "llm_sin_rag": "Atelectasis present Atelectasis present",
+        "llm_con_rag": "Atelectasis present, with possible subsegmentary atelectasis in the left lower lobe. Atelectasis present, with possible subsegmentary atelectasis in the left lower lobe. No other significant findings."
+      },
+      {
+        "uid": "1296",
+        "reference": "No comparison chest x-XXXX. Well-expanded and clear lungs. Mediastinal contour within normal limits. No acute cardiopulmonary abnormality identified.",
+        "plantilla_sin_llm": "The lungs are clear. The heart size is normal. No acute cardiopulmonary abnormality. No acute cardiopulmonary disease.",
+        "llm_sin_rag": "No se detectaron hallazgos patológicos",
+        "llm_con_rag": "No se han detectado hallazgos patológicos. No acute cardiopulmonary disease."
+      }
+    ]
+  },
+  "heatmap_iou": null,
+  "heatmap_iou_note": "N/A: el subconjunto Open-I no trae cajas delimitadoras",
+  "timings": {
+    "imagen_ms": {
+      "mean_ms": 298.1,
+      "p95_ms": 450.0999999999998
+    },
+    "rag_casos_ms": {
+      "mean_ms": 95.9,
+      "p95_ms": 194.2
+    },
+    "mapas_ms": {
+      "mean_ms": 856.1,
+      "p95_ms": 3212.3499999999976
+    },
+    "rag_conocimiento_ms": {
+      "mean_ms": 196.7,
+      "p95_ms": 702.4499999999998
+    },
+    "informe_ms": {
+      "mean_ms": 13259.7,
+      "p95_ms": 19668.0
+    },
+    "total_ms": {
+      "mean_ms": 14708.4,
+      "p95_ms": 20073.0
+    }
+  },
+  "timings_n": 10,
+  "memory": {
+    "max_rss_mb": 2077.41015625
+  },
+  "elapsed_s": 1290.3
+}

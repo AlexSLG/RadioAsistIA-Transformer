@@ -1,0 +1,32 @@
+# Hiperparámetros del linear probe (cabeza sobre BiomedCLIP congelado). Lo usa scripts/train_probe.py.
+# Todo se entrena en CPU sobre embeddings en caché (/data/ai/embeddings/*.npz): unos pocos minutos.
+
+seed: 42
+version: probe_v1
+standardize: true          # estandariza el embedding con media/desv. del conjunto de entrenamiento
+pos_weight_max: 20.0       # BCEWithLogits pos_weight = neg/pos por hallazgo, con tope
+batch_size: 128
+max_epochs: 300
+patience: 25               # early stopping sobre la pérdida de validación
+select_by: val_auc_macro   # cómo se elige entre A (linear) y B (mlp) para probe_v1.pt
+
+# Elegidos con una rejilla SOLO en validación (lr 1e-4/3e-4/1e-3 x weight decay 0.01/0.1/0.5 x lote 64/128),
+# por menor pérdida de validación y curvas estables. Las diferencias de AUC macro entre combinaciones fueron < 0,03.
+heads:
+  linear:                  # A: regresión logística multietiqueta
+    lr: 0.001
+    weight_decay: 0.5      # L2 (AdamW, desacoplado)
+  mlp:                     # B: 512 -> 256 -> 8
+    hidden: 256
+    dropout: 0.3
+    lr: 0.0003
+    weight_decay: 0.1
+
+# Figura de sobreajuste controlado: la misma cabeza MLP sin regularización
+# (sin dropout, sin weight decay, sin early stopping) frente a la regularizada.
+overfit_demo:
+  head: mlp
+  epochs: 300
+
+# Curva de tamaño de datos (fracciones del conjunto de entrenamiento)
+data_size_fractions: [0.1, 0.25, 0.5, 1.0]

@@ -1,4 +1,4 @@
-"""Pipeline completo de análisis: BiomedCLIP zero-shot + RAG kNN + mapas de calor + informe."""
+"""Pipeline completo de análisis: BiomedCLIP zero-shot + RAG kNN + linear probe + mapas de calor + informe."""
 from __future__ import annotations
 
 import hashlib
@@ -18,6 +18,7 @@ from .config import Settings
 from .device import resolve_device
 from .findings import knn_votes, load_base_config, merge_config, score_findings, validate_config, zero_shot_probs
 from .heatmaps import compute_heatmaps
+from .probe import Probe, load_probe
 from .rag.knowledge import load_base_documents
 from .rag.store import RagStore
 from .rag.text_embed import TextEmbedder
@@ -49,6 +50,7 @@ class Analyzer:
         self.llm = OllamaClient(settings.ollama_base_url, settings.llm_model, settings.llm_timeout_s, settings.llm_num_ctx)
         self.clip: BiomedCLIP | None = None
         self.text: TextEmbedder | None = None
+        self.probe: Probe | None = None
         self.ready = False
         self.load_error: str | None = None
         self.loaded_at: float | None = None
@@ -69,6 +71,7 @@ class Analyzer:
                     time.sleep(2)
             self.clip = BiomedCLIP(self.s.biomedclip_model, self.device)
             self.text = TextEmbedder(self.s.text_embed_model, self.device)
+            self.probe = load_probe(self.s.probe_path)
             # Calienta los embeddings de prompts con la config activa.
             self.prompt_embeddings(self.config())
             self.ready = True
@@ -105,6 +108,24 @@ class Analyzer:
         version = self.store.save_config(_editable_view(merged), user, comment)
         self._cfg_cache = None
         return {"version": version, "config": self.config(max_age_s=0)}
+
+    def set_mode(self, mode: str, user: str | None) -> dict:
+        """Aplica el preset (pesos + umbrales calibrados en validación) de un modo de inferencia."""
+        cfg = self.config(max_age_s=0)
+        presets = cfg.get("modes") or {}
+        if mode not in presets:
+            raise ValueError(f"Modo sin calibrar: {mode}. Ejecute make train-probe.")
+        if mode in ("probe", "ensemble") and self.probe is None:
+            raise ValueError("El linear probe no está cargado (models/probe_v1.pt)")
+        pr = presets[mode]
+        new = _editable_view(cfg)
+        new["inference"] = {**(cfg.get("inference") or {}), "mode": mode}
+        new["fusion"] = dict(pr["weights"])
+        for f in new["findings"]:
+            t = pr["thresholds"].get(f["key"])
+            if t:
+                f["threshold_present"], f["threshold_doubtful"] = t["present"], t["doubtful"]
+        return self.save_config(new, user, f"Modo de inferencia: {mode}")
 
     def zs_stats(self) -> dict | None:
         now = time.time()
@@ -168,7 +189,8 @@ class Analyzer:
             if neighbors is None:
                 neighbors = self.store.search_cases(emb, int(cfg["rag"].get("k_votes", 15)))
             votes = knn_votes(neighbors[: int(cfg["rag"].get("k_votes", 15))], keys) if neighbors else None
-        return score_findings(cfg, zs, votes, use_rag=use_rag and votes is not None), neighbors or []
+        probe = self.probe.predict(emb) if (self.probe is not None and float(cfg["fusion"].get("w_probe", 0) or 0) > 0) else None
+        return score_findings(cfg, zs, votes, use_rag=use_rag and votes is not None, probe=probe), neighbors or []
 
     def retrieve_knowledge(self, finding_ids: list[str], cfg: dict) -> dict[str, list[dict]]:
         out = {}
@@ -182,6 +204,23 @@ class Analyzer:
             out[fid] = [{"id": c["id"], "doc_id": c["doc_id"], "title": c["title"], "content": c["content"],
                          "source": c["source"], "similarity": round(float(c["similarity"]), 4)} for c in chunks]
         return out
+
+    def triage(self, image_bytes: bytes) -> dict:
+        """Clasificación rápida (sin mapas ni LLM) para marcar urgencias al subir un estudio."""
+        if not self.ready:
+            raise RuntimeError("El modelo aún se está cargando")
+        cfg = self.config()
+        t0 = time.perf_counter()
+        with self._lock:
+            pil = Image.open(io.BytesIO(image_bytes))
+            pil.load()
+            _, _, emb = self.embed_image(pil)
+            findings, _ = self.score(emb, cfg, use_rag=True)
+        urgent = [f for f in findings if f["urgent"] and f["status"] == "presente"]
+        return {"findings": [{k: f[k] for k in ("finding_id", "name", "probability", "status", "urgent")} for f in findings],
+                "urgent": bool(urgent), "urgent_findings": [f["name"] for f in urgent],
+                "inference_mode": (cfg.get("inference") or {}).get("mode", "zero_shot_rag"),
+                "config_version": cfg.get("version", 1), "ms": int((time.perf_counter() - t0) * 1000)}
 
     def analyze(self, image_bytes: bytes, lang: str = "es", use_rag: bool = True, use_llm: bool = True,
                 with_heatmaps: bool = True, progress=None) -> dict:
@@ -244,6 +283,8 @@ class Analyzer:
             "analysis_id": analysis_id,
             "model_version": self.s.model_version,
             "config_version": cfg.get("version", 1),
+            "inference_mode": (cfg.get("inference") or {}).get("mode", "zero_shot_rag"),
+            "probe_version": self.probe.version if self.probe else None,
             "device": self.device,
             "findings": findings,
             "heatmaps": heatmaps,
@@ -325,6 +366,9 @@ def _editable_view(cfg: dict) -> dict:
     """Solo lo editable por el Administrador se guarda como override versionado."""
     return {
         "fusion": cfg.get("fusion", {}),
+        "inference": cfg.get("inference", {}),
+        "modes": cfg.get("modes", {}),
+        "urgent": cfg.get("urgent", {}),
         "zero_shot": cfg.get("zero_shot", {}),
         "rag": cfg.get("rag", {}),
         "heatmap": cfg.get("heatmap", {}),

@@ -3,10 +3,13 @@
 #
 #   make up          levanta todo en CPU (PC del equipo)
 #   make up-gpu      levanta todo con GPU NVIDIA (PC de laboratorio, RTX 5070, CUDA 12.8)
-#   make index       descarga el subconjunto de Hugging Face, llena el RAG y calibra umbrales
+#   make index       lee Open-I, hace la partición entrenamiento/validación/prueba, llena el RAG y entrena el probe
+#   make train-probe entrena el linear probe (CPU, minutos) y ajusta en validación los pesos del ensamble
 #   make seed        crea usuarios, pacientes y citas ficticios
 #   make eval        métricas reproducibles en reports/metrics.md
 #   make test        pruebas del backend y del ai-service
+#   make screenshots capturas 1920x1080 de las pantallas principales en reports/screenshots/
+#   make public      expone el frontend con un túnel temporal de Cloudflare (make public-url muestra la URL)
 
 COMPOSE      := docker compose
 COMPOSE_GPU  := docker compose -f docker-compose.yml -f docker-compose.gpu.yml
@@ -18,7 +21,8 @@ else
 endif
 
 .PHONY: help env secrets up up-gpu down build logs ps gpu-check check-llm config-check index index-knowledge \
-        calibrate seed seed-reset eval eval-quick test test-backend test-ai debug clean-data
+        calibrate train-probe seed seed-reset eval eval-quick test test-backend test-ai debug clean-data \
+        screenshots public public-url public-down
 
 help:
 	@grep -E '^#   make' Makefile | sed 's/^#   //'
@@ -72,8 +76,17 @@ config-check:
 index:
 	$(DC) stop ai-service
 	$(DC) --profile tools run --rm indexer
-	$(DC) run --rm --no-deps ai-service python scripts/calibrate.py
+	$(DC) run --rm --no-deps ai-service python scripts/train_probe.py
+	$(DC) run --rm --no-deps ai-service python scripts/fit_fusion.py
 	$(DC) start ai-service
+
+# Linear probe sobre BiomedCLIP congelado (embeddings en caché) + pesos del ensamble y umbrales en validación.
+train-probe:
+	$(DC) stop ai-service
+	$(DC) run --rm --no-deps ai-service python scripts/train_probe.py
+	$(DC) run --rm --no-deps ai-service python scripts/fit_fusion.py
+	$(DC) start ai-service
+	@echo "Modelo: ai-service/models/probe_v1.pt · curvas: reports/learning_curves.png · TensorBoard: reports/tensorboard/"
 
 index-knowledge:
 	curl -s -X POST http://localhost:$${AI_SERVICE_PORT:-8011}/reindex/knowledge
@@ -93,11 +106,11 @@ eval:
 	$(DC) stop ai-service
 	-$(DC) run --rm --no-deps ai-service python scripts/evaluate.py
 	$(DC) start ai-service
-	@echo "Resultados: reports/metrics.md, reports/metrics.json, reports/roc_curves.png, reports/confusion.png"
+	@echo "Resultados: reports/metrics.md, reports/metrics.json, reports/*.png y reports/errors/"
 
 eval-quick:
 	$(DC) stop ai-service
-	-$(DC) run --rm --no-deps ai-service python scripts/evaluate.py --n-cls 100 --n-report 5 --n-timing 3
+	-$(DC) run --rm --no-deps ai-service python scripts/evaluate.py --n-report 5 --n-timing 3 --n-boot 200 --skip-errors
 	$(DC) start ai-service
 
 test: test-backend test-ai
@@ -116,3 +129,19 @@ debug:
 clean-data:
 	$(COMPOSE) down -v
 	@echo "Si usa carpetas locales (.docker-data), bórrelas a mano."
+
+# Capturas de pantalla (Playwright + Chromium sin interfaz, en contenedor) -> reports/screenshots/
+screenshots:
+	$(COMPOSE) --profile tools run --rm screenshots
+
+# Acceso público temporal con Cloudflare Tunnel (sin cuenta). Cambie antes las contraseñas demo y use solo datos ficticios.
+public:
+	$(COMPOSE) --profile public up -d cloudflared
+	@echo "Esperando la URL del túnel..."; sleep 8; $(MAKE) --no-print-directory public-url
+
+public-url:
+	@URL=$$($(COMPOSE) --profile public logs cloudflared 2>&1 | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1); \
+	  if [ -n "$$URL" ]; then echo "URL pública: $$URL"; else echo "Aún no hay URL; reintente en unos segundos (make public-url)."; fi
+
+public-down:
+	$(COMPOSE) --profile public stop cloudflared

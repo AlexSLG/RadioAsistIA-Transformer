@@ -13,8 +13,8 @@
 param(
   [Parameter(Position = 0)]
   [ValidateSet("help", "env", "up", "up-gpu", "down", "build", "logs", "ps", "gpu-check", "check-llm", "config-check",
-               "index", "index-knowledge", "calibrate", "seed", "seed-reset", "eval", "eval-quick", "test",
-               "test-backend", "test-ai", "debug")]
+               "index", "index-knowledge", "calibrate", "train-probe", "seed", "seed-reset", "eval", "eval-quick", "test",
+               "test-backend", "test-ai", "debug", "screenshots", "public", "public-url", "public-down")]
   [string]$Target = "help",
   [switch]$Gpu
 )
@@ -99,8 +99,17 @@ switch ($Target) {
     Invoke-Docker ($DC + @("stop", "ai-service"))
     try {
       Invoke-Docker ($DC + @("--profile", "tools", "run", "--rm", "indexer"))
-      Invoke-Docker ($DC + @("run", "--rm", "--no-deps", "ai-service", "python", "scripts/calibrate.py"))
+      Invoke-Docker ($DC + @("run", "--rm", "--no-deps", "ai-service", "python", "scripts/train_probe.py"))
+      Invoke-Docker ($DC + @("run", "--rm", "--no-deps", "ai-service", "python", "scripts/fit_fusion.py"))
     } finally { Invoke-Docker ($DC + @("start", "ai-service")) }
+  }
+  "train-probe" {
+    Invoke-Docker ($DC + @("stop", "ai-service"))
+    try {
+      Invoke-Docker ($DC + @("run", "--rm", "--no-deps", "ai-service", "python", "scripts/train_probe.py"))
+      Invoke-Docker ($DC + @("run", "--rm", "--no-deps", "ai-service", "python", "scripts/fit_fusion.py"))
+    } finally { Invoke-Docker ($DC + @("start", "ai-service")) }
+    Write-Host "Modelo: ai-service\models\probe_v1.pt · curvas: reports\learning_curves.png" -ForegroundColor Green
   }
   "index-knowledge" { Invoke-RestMethod -Method Post "http://localhost:$(Get-EnvPort AI_SERVICE_PORT 8011)/reindex/knowledge" | Out-Host }
   "calibrate" {
@@ -114,11 +123,11 @@ switch ($Target) {
     Invoke-Docker ($DC + @("stop", "ai-service"))
     try { Invoke-Docker ($DC + @("run", "--rm", "--no-deps", "ai-service", "python", "scripts/evaluate.py")) }
     finally { Invoke-Docker ($DC + @("start", "ai-service")) }
-    Write-Host "Resultados: reports\metrics.md, reports\metrics.json, reports\roc_curves.png, reports\confusion.png" -ForegroundColor Green
+    Write-Host "Resultados: reports\metrics.md, reports\metrics.json, reports\*.png y reports\errors\" -ForegroundColor Green
   }
   "eval-quick" {
     Invoke-Docker ($DC + @("stop", "ai-service"))
-    try { Invoke-Docker ($DC + @("run", "--rm", "--no-deps", "ai-service", "python", "scripts/evaluate.py", "--n-cls", "100", "--n-report", "5", "--n-timing", "3")) }
+    try { Invoke-Docker ($DC + @("run", "--rm", "--no-deps", "ai-service", "python", "scripts/evaluate.py", "--n-report", "5", "--n-timing", "3", "--n-boot", "200", "--skip-errors")) }
     finally { Invoke-Docker ($DC + @("start", "ai-service")) }
   }
   "test" {
@@ -134,4 +143,16 @@ switch ($Target) {
         "python", "-m", "pytest", "-q", "tests", "-p", "no:cacheprovider", "-W", "ignore::DeprecationWarning"))
   }
   "debug" { Invoke-Docker ($Base + @("-f", "docker-compose.yml", "-f", "docker-compose.debug.yml", "up", "-d", "ollama")) }
+  "screenshots" { Invoke-Docker ($Base + @("--profile", "tools", "run", "--rm", "screenshots")) }
+  "public" {
+    Invoke-Docker ($Base + @("--profile", "public", "up", "-d", "cloudflared"))
+    Write-Host "Esperando la URL del túnel..."; Start-Sleep -Seconds 8
+    & $PSCommandPath public-url
+  }
+  "public-url" {
+    $logs = & docker @($Base + @("--profile", "public", "logs", "cloudflared")) 2>&1 | Out-String
+    $m = [regex]::Matches($logs, "https://[a-z0-9-]+\.trycloudflare\.com")
+    if ($m.Count) { Write-Host $m[$m.Count - 1].Value -ForegroundColor Green } else { Write-Host "Aún no hay URL; reintente en unos segundos." -ForegroundColor Yellow }
+  }
+  "public-down" { Invoke-Docker ($Base + @("--profile", "public", "stop", "cloudflared")) }
 }

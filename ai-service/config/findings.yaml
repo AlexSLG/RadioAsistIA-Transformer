@@ -9,9 +9,19 @@
 
 version: 1
 
+# Modo de inferencia: zero_shot | zero_shot_rag | probe | ensemble. Los pesos y umbrales de cada modo se
+# calibran en VALIDACIÓN con `make train-probe` (scripts/fit_fusion.py) y se guardan versionados en model_config.
+inference:
+  mode: zero_shot_rag
+
 fusion:
   w_zero_shot: 0.4      # peso de la probabilidad zero-shot de BiomedCLIP
   w_rag: 0.6            # peso de los votos de casos similares (kNN del RAG)
+  w_probe: 0.0          # peso del linear probe (cabeza entrenada sobre BiomedCLIP congelado)
+
+# Hallazgos que marcan el estudio como URGENTE si quedan "presente" (configurable por el Administrador).
+urgent:
+  findings: [neumotorax, edema, derrame_pleural]
 
 zero_shot:
   # softmax: p = sigmoid(escala * margen / temperatura)

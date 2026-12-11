@@ -1,351 +1,1166 @@
 {
-  "date": "2026-12-04 05:59",
-  "seed": 42,
-  "device": "cpu",
-  "vision_model": "microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224",
-  "llm_model": "qwen2.5:1.5b-instruct",
-  "config_version": 4,
-  "bertscore_model": "distilbert-base-uncased",
-  "classification": {
-    "n": 400,
+ "created": "2026-12-11T04:46:36",
+ "date": "2026-12-11 04:46",
+ "seed": 42,
+ "device": "cpu",
+ "vision_model": "microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224",
+ "llm_model": "qwen2.5:1.5b-instruct",
+ "config_version": 7,
+ "bertscore_model": "distilbert-base-uncased",
+ "classification": {
+  "n": 400,
+  "keys": [
+   "normal",
+   "cardiomegalia",
+   "derrame_pleural",
+   "consolidacion_neumonia",
+   "neumotorax",
+   "atelectasia",
+   "nodulo_masa",
+   "edema"
+  ],
+  "names": {
+   "normal": "Sin hallazgos patológicos",
+   "cardiomegalia": "Cardiomegalia",
+   "derrame_pleural": "Derrame pleural",
+   "consolidacion_neumonia": "Consolidación / neumonía",
+   "neumotorax": "Neumotórax",
+   "atelectasia": "Atelectasia",
+   "nodulo_masa": "Nódulo / masa pulmonar",
+   "edema": "Edema pulmonar"
+  },
+  "models": {
+   "zero_shot": {
     "per_finding": {
+     "normal": {
+      "auc": 0.7179,
+      "f1": 0.6014,
+      "precision": 0.4632,
+      "recall": 0.8571,
+      "positives": 147,
+      "threshold": 0.2876
+     },
+     "cardiomegalia": {
+      "auc": 0.8299,
+      "f1": 0.38,
+      "precision": 0.2923,
+      "recall": 0.5429,
+      "positives": 35,
+      "threshold": 0.3058
+     },
+     "derrame_pleural": {
+      "auc": 0.8481,
+      "f1": 0.3226,
+      "precision": 0.2778,
+      "recall": 0.3846,
+      "positives": 13,
+      "threshold": 0.3649
+     },
+     "consolidacion_neumonia": {
+      "auc": 0.8559,
+      "f1": 0.3279,
+      "precision": 0.2564,
+      "recall": 0.4545,
+      "positives": 22,
+      "threshold": 0.2981
+     },
+     "neumotorax": {
+      "auc": 0.4794,
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "positives": 3,
+      "threshold": 0.0581
+     },
+     "atelectasia": {
+      "auc": 0.4583,
+      "f1": 0.1374,
+      "precision": 0.0928,
+      "recall": 0.2647,
+      "positives": 34,
+      "threshold": 0.2054
+     },
+     "nodulo_masa": {
+      "auc": 0.6574,
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "positives": 12,
+      "threshold": 0.8411
+     },
+     "edema": {
+      "auc": 0.9363,
+      "f1": 0.1818,
+      "precision": 0.5,
+      "recall": 0.1111,
+      "positives": 9,
+      "threshold": 0.8108
+     }
+    },
+    "auc_macro": 0.7229,
+    "f1_macro": 0.2439,
+    "precision_macro": 0.2353,
+    "recall_macro": 0.3269,
+    "bootstrap": {
+     "n_boot": 1000,
+     "auc_macro_ci95": [
+      0.6716,
+      0.7766
+     ],
+     "f1_macro_ci95": [
+      0.1836,
+      0.3039
+     ]
+    },
+    "label": "Base · zero-shot BiomedCLIP",
+    "weights": {
+     "w_rag": 0.0,
+     "w_probe": 0.0,
+     "w_zero_shot": 1.0
+    },
+    "val_auc_macro": 0.7346
+   },
+   "zero_shot_rag": {
+    "per_finding": {
+     "normal": {
+      "auc": 0.7469,
+      "f1": 0.6308,
+      "precision": 0.4924,
+      "recall": 0.8776,
+      "positives": 147,
+      "threshold": 0.3724
+     },
+     "cardiomegalia": {
+      "auc": 0.8473,
+      "f1": 0.427,
+      "precision": 0.3519,
+      "recall": 0.5429,
+      "positives": 35,
+      "threshold": 0.2523
+     },
+     "derrame_pleural": {
+      "auc": 0.8446,
+      "f1": 0.4545,
+      "precision": 0.5556,
+      "recall": 0.3846,
+      "positives": 13,
+      "threshold": 0.3166
+     },
+     "consolidacion_neumonia": {
+      "auc": 0.8646,
+      "f1": 0.4074,
+      "precision": 0.3438,
+      "recall": 0.5,
+      "positives": 22,
+      "threshold": 0.2092
+     },
+     "neumotorax": {
+      "auc": 0.471,
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "positives": 3,
+      "threshold": 0.0624
+     },
+     "atelectasia": {
+      "auc": 0.6603,
+      "f1": 0.2205,
+      "precision": 0.1505,
+      "recall": 0.4118,
+      "positives": 34,
+      "threshold": 0.1395
+     },
+     "nodulo_masa": {
+      "auc": 0.6282,
+      "f1": 0.1053,
+      "precision": 0.1429,
+      "recall": 0.0833,
+      "positives": 12,
+      "threshold": 0.3366
+     },
+     "edema": {
+      "auc": 0.9517,
+      "f1": 0.5263,
+      "precision": 0.5,
+      "recall": 0.5556,
+      "positives": 9,
+      "threshold": 0.2514
+     }
+    },
+    "auc_macro": 0.7518,
+    "f1_macro": 0.3465,
+    "precision_macro": 0.3171,
+    "recall_macro": 0.4195,
+    "bootstrap": {
+     "n_boot": 1000,
+     "auc_macro_ci95": [
+      0.7039,
+      0.8078
+     ],
+     "f1_macro_ci95": [
+      0.2621,
+      0.4154
+     ]
+    },
+    "label": "Base + RAG (votos kNN)",
+    "weights": {
+     "w_rag": 0.6,
+     "w_probe": 0.0,
+     "w_zero_shot": 0.4
+    },
+    "val_auc_macro": 0.7723
+   },
+   "ensemble": {
+    "per_finding": {
+     "normal": {
+      "auc": 0.783,
+      "f1": 0.6667,
+      "precision": 0.5301,
+      "recall": 0.898,
+      "positives": 147,
+      "threshold": 0.4064
+     },
+     "cardiomegalia": {
+      "auc": 0.853,
+      "f1": 0.4202,
+      "precision": 0.2976,
+      "recall": 0.7143,
+      "positives": 35,
+      "threshold": 0.5438
+     },
+     "derrame_pleural": {
+      "auc": 0.8939,
+      "f1": 0.5385,
+      "precision": 0.5385,
+      "recall": 0.5385,
+      "positives": 13,
+      "threshold": 0.6884
+     },
+     "consolidacion_neumonia": {
+      "auc": 0.879,
+      "f1": 0.4878,
+      "precision": 0.5263,
+      "recall": 0.4545,
+      "positives": 22,
+      "threshold": 0.6862
+     },
+     "neumotorax": {
+      "auc": 0.843,
+      "f1": 0.3333,
+      "precision": 0.3333,
+      "recall": 0.3333,
+      "positives": 3,
+      "threshold": 0.3426
+     },
+     "atelectasia": {
+      "auc": 0.8096,
+      "f1": 0.3516,
+      "precision": 0.2807,
+      "recall": 0.4706,
+      "positives": 34,
+      "threshold": 0.4947
+     },
+     "nodulo_masa": {
+      "auc": 0.7098,
+      "f1": 0.16,
+      "precision": 0.1538,
+      "recall": 0.1667,
+      "positives": 12,
+      "threshold": 0.5045
+     },
+     "edema": {
+      "auc": 0.9523,
+      "f1": 0.5455,
+      "precision": 0.4615,
+      "recall": 0.6667,
+      "positives": 9,
+      "threshold": 0.6033
+     }
+    },
+    "auc_macro": 0.8405,
+    "f1_macro": 0.438,
+    "precision_macro": 0.3902,
+    "recall_macro": 0.5303,
+    "bootstrap": {
+     "n_boot": 1000,
+     "auc_macro_ci95": [
+      0.8014,
+      0.8783
+     ],
+     "f1_macro_ci95": [
+      0.3359,
+      0.5248
+     ]
+    },
+    "label": "Alternativo · ensamble ZS + RAG + probe",
+    "weights": {
+     "w_rag": 0.2,
+     "w_probe": 0.8,
+     "w_zero_shot": 0.0
+    },
+    "val_auc_macro": 0.8122,
+    "confusion": {
+     "normal": {
+      "tp": 132,
+      "fp": 117,
+      "fn": 15,
+      "tn": 136
+     },
+     "cardiomegalia": {
+      "tp": 25,
+      "fp": 59,
+      "fn": 10,
+      "tn": 306
+     },
+     "derrame_pleural": {
+      "tp": 7,
+      "fp": 6,
+      "fn": 6,
+      "tn": 381
+     },
+     "consolidacion_neumonia": {
+      "tp": 10,
+      "fp": 9,
+      "fn": 12,
+      "tn": 369
+     },
+     "neumotorax": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 2,
+      "tn": 395
+     },
+     "atelectasia": {
+      "tp": 16,
+      "fp": 41,
+      "fn": 18,
+      "tn": 325
+     },
+     "nodulo_masa": {
+      "tp": 2,
+      "fp": 11,
+      "fn": 10,
+      "tn": 377
+     },
+     "edema": {
+      "tp": 6,
+      "fp": 7,
+      "fn": 3,
+      "tn": 384
+     }
+    }
+   },
+   "probe_linear": {
+    "per_finding": {
+     "normal": {
+      "auc": 0.7819,
+      "f1": 0.6437,
+      "precision": 0.5038,
+      "recall": 0.8912,
+      "positives": 147,
+      "threshold": 0.3719
+     },
+     "cardiomegalia": {
+      "auc": 0.8406,
+      "f1": 0.4051,
+      "precision": 0.3636,
+      "recall": 0.4571,
+      "positives": 35,
+      "threshold": 0.8779
+     },
+     "derrame_pleural": {
+      "auc": 0.8203,
+      "f1": 0.4,
+      "precision": 0.4167,
+      "recall": 0.3846,
+      "positives": 13,
+      "threshold": 0.9223
+     },
+     "consolidacion_neumonia": {
+      "auc": 0.8804,
+      "f1": 0.4651,
+      "precision": 0.4762,
+      "recall": 0.4545,
+      "positives": 22,
+      "threshold": 0.8554
+     },
+     "neumotorax": {
+      "auc": 0.7968,
+      "f1": 0.3333,
+      "precision": 0.3333,
+      "recall": 0.3333,
+      "positives": 3,
+      "threshold": 0.654
+     },
+     "atelectasia": {
+      "auc": 0.7434,
+      "f1": 0.254,
+      "precision": 0.1739,
+      "recall": 0.4706,
+      "positives": 34,
+      "threshold": 0.5475
+     },
+     "nodulo_masa": {
+      "auc": 0.6426,
+      "f1": 0.1333,
+      "precision": 0.3333,
+      "recall": 0.0833,
+      "positives": 12,
+      "threshold": 0.8765
+     },
+     "edema": {
+      "auc": 0.9599,
+      "f1": 0.375,
+      "precision": 0.4286,
+      "recall": 0.3333,
+      "positives": 9,
+      "threshold": 0.8969
+     }
+    },
+    "auc_macro": 0.8082,
+    "f1_macro": 0.3762,
+    "precision_macro": 0.3787,
+    "recall_macro": 0.426,
+    "bootstrap": {
+     "n_boot": 1000,
+     "auc_macro_ci95": [
+      0.7483,
+      0.8568
+     ],
+     "f1_macro_ci95": [
+      0.2726,
+      0.4633
+     ]
+    },
+    "label": "Ajustado A · linear probe (lineal)"
+   },
+   "probe_mlp": {
+    "per_finding": {
+     "normal": {
+      "auc": 0.783,
+      "f1": 0.6442,
+      "precision": 0.4981,
+      "recall": 0.9116,
+      "positives": 147,
+      "threshold": 0.3762
+     },
+     "cardiomegalia": {
+      "auc": 0.8506,
+      "f1": 0.4466,
+      "precision": 0.3382,
+      "recall": 0.6571,
+      "positives": 35,
+      "threshold": 0.7156
+     },
+     "derrame_pleural": {
+      "auc": 0.8947,
+      "f1": 0.4348,
+      "precision": 0.5,
+      "recall": 0.3846,
+      "positives": 13,
+      "threshold": 0.8588
+     },
+     "consolidacion_neumonia": {
+      "auc": 0.8799,
+      "f1": 0.4118,
+      "precision": 0.5833,
+      "recall": 0.3182,
+      "positives": 22,
+      "threshold": 0.8595
+     },
+     "neumotorax": {
+      "auc": 0.8463,
+      "f1": 0.4,
+      "precision": 0.5,
+      "recall": 0.3333,
+      "positives": 3,
+      "threshold": 0.4266
+     },
+     "atelectasia": {
+      "auc": 0.809,
+      "f1": 0.3765,
+      "precision": 0.3137,
+      "recall": 0.4706,
+      "positives": 34,
+      "threshold": 0.6253
+     },
+     "nodulo_masa": {
+      "auc": 0.707,
+      "f1": 0.1739,
+      "precision": 0.1818,
+      "recall": 0.1667,
+      "positives": 12,
+      "threshold": 0.6149
+     },
+     "edema": {
+      "auc": 0.9506,
+      "f1": 0.6316,
+      "precision": 0.6,
+      "recall": 0.6667,
+      "positives": 9,
+      "threshold": 0.8093
+     }
+    },
+    "auc_macro": 0.8401,
+    "f1_macro": 0.4399,
+    "precision_macro": 0.4394,
+    "recall_macro": 0.4886,
+    "bootstrap": {
+     "n_boot": 1000,
+     "auc_macro_ci95": [
+      0.8002,
+      0.8777
+     ],
+     "f1_macro_ci95": [
+      0.3275,
+      0.5287
+     ]
+    },
+    "label": "Ajustado B · linear probe (MLP)"
+   }
+  },
+  "deployed": "ensemble",
+  "subgroups_sex": {
+   "F": {
+    "n": 70,
+    "auc_macro": 0.8244,
+    "f1_macro": 0.4508,
+    "recall_macro": 0.6226
+   },
+   "M": {
+    "n": 39,
+    "auc_macro": 0.8493,
+    "f1_macro": 0.3359,
+    "recall_macro": 0.3634
+   },
+   "?": {
+    "n": 291,
+    "auc_macro": 0.8335,
+    "f1_macro": 0.4021,
+    "recall_macro": 0.5122
+   }
+  },
+  "n_boot": 1000,
+  "errors": {
+   "normal": {
+    "fp": [
+     "1069",
+     "1036",
+     "122"
+    ],
+    "fn": [
+     "2145",
+     "1518",
+     "287"
+    ]
+   },
+   "cardiomegalia": {
+    "fp": [
+     "28",
+     "2483",
+     "486"
+    ],
+    "fn": [
+     "619",
+     "1935",
+     "1664"
+    ]
+   },
+   "derrame_pleural": {
+    "fp": [
+     "825",
+     "1173",
+     "28"
+    ],
+    "fn": [
+     "18",
+     "1792",
+     "546"
+    ]
+   },
+   "consolidacion_neumonia": {
+    "fp": [
+     "3245",
+     "2268",
+     "2616"
+    ],
+    "fn": [
+     "3064",
+     "292",
+     "343"
+    ]
+   },
+   "neumotorax": {
+    "fp": [
+     "1535",
+     "812"
+    ],
+    "fn": [
+     "91",
+     "1339"
+    ]
+   },
+   "atelectasia": {
+    "fp": [
+     "1649",
+     "2616",
+     "57"
+    ],
+    "fn": [
+     "1094",
+     "1017",
+     "216"
+    ]
+   },
+   "nodulo_masa": {
+    "fp": [
+     "1944",
+     "218",
+     "1029"
+    ],
+    "fn": [
+     "2180",
+     "1640",
+     "607"
+    ]
+   },
+   "edema": {
+    "fp": [
+     "2301",
+     "2268",
+     "216"
+    ],
+    "fn": [
+     "343",
+     "1807",
+     "1112"
+    ]
+   }
+  }
+ },
+ "reports": {
+  "plantilla_sin_llm": {
+   "bleu4": 0.023988072725822946,
+   "rougeL": 0.17807916643591296,
+   "bertscore_f1": 0.8098170757293701,
+   "generation_modes": {
+    "llm": 0,
+    "plantilla": 30
+   }
+  },
+  "llm_sin_rag": {
+   "bleu4": 0.01890832177295221,
+   "rougeL": 0.1562205846185458,
+   "bertscore_f1": 0.7803056240081787,
+   "generation_modes": {
+    "llm": 30,
+    "plantilla": 0
+   }
+  },
+  "llm_con_rag": {
+   "bleu4": 0.03812333081576685,
+   "rougeL": 0.21577696698528132,
+   "bertscore_f1": 0.8224477171897888,
+   "generation_modes": {
+    "llm": 30,
+    "plantilla": 0
+   }
+  },
+  "n": 30,
+  "llm_time_mean_s": 9.303264406399952,
+  "examples": [
+   {
+    "uid": "28",
+    "reference": "Bilateral patchy pulmonary opacities noted. Interval improvement in left base consolidative opacity. Pulmonary vascular congestion again noted. Stable enlarged cardiomediastinal silhouette. Stable left XXXX. No evidence of pneumothorax. No large pleural effusions. 1. Interval improvement in consolidative left base opacity. Multifocal scattered bibasilar patchy and XXXX pulmonary opacities again noted, most consistent with atelectasis/infiltrate. 2. Stable enlarged cardiomediastinal silhouette. Stable pulmonary vascular congestion. .",
+    "plantilla_sin_llm": "The heart is enlarged. Cardiomegaly. There is focal airspace consolidation, which may represent pneumonia. There is pulmonary edema with vascular congestion. There is a pleural effusion with blunting of the costophrenic angle. There is atelectasis. Cardiomegaly. Airspace disease, possibly pneumonia. Pulmonary edema. Pleural effusion. Atelectasis.",
+    "llm_sin_rag": "The heart is enlarged. Cardiomegaly. Focal airspace consolidation, which may represent pneumonia. Pulmonary edema with vascular congestion. Pleural effusion with blunting of the costophrenic angle. Atelectasis. The patient has multiple findings suggestive of underlying pulmonary disease, including cardiomegaly, consolidation, edema, pleural effusion, and atelectasis.",
+    "llm_con_rag": "The heart is enlarged. Cardiomegaly. There is patchy bibasilar airspace opacities, which may represent pneumonia. There is pulmonary edema with vascular congestion. There is a pleural effusion with blunting of the costophrenic angle. There is bilateral atelectasis. Cardiomegaly. Pneumonia. Pulmonary edema. Pleural effusion."
+   },
+   {
+    "uid": "1643",
+    "reference": "3 images. Heart size and pulmonary vascular engorgement appear within limits of normal. Mediastinal contour is unremarkable. No focal consolidation, pleural effusion, or pneumothorax identified. No convincing acute bony findings. No acute cardiopulmonary abnormality identified.",
+    "plantilla_sin_llm": "The lungs are clear. The heart size is normal. No acute cardiopulmonary abnormality. No acute cardiopulmonary disease.",
+    "llm_sin_rag": "The lungs are clear. There are no findings to report. No findings.",
+    "llm_con_rag": "The lungs are clear. The heart size is normal. No acute cardiopulmonary abnormality. No acute cardiopulmonary disease."
+   },
+   {
+    "uid": "2102",
+    "reference": "Tortuosity of the aorta. No pneumothorax, pleural effusion or airspace consolidation. Cardiomediastinal size is within normal limits. Pulmonary vasculature is normal . XXXX XXXX intact. Unchanged eventration of the left hemidiaphragm versus small hernia (Bochdalek). No acute cardiopulmonary abnormality. .",
+    "plantilla_sin_llm": "Possible mild atelectasis. Possible atelectasis.",
+    "llm_sin_rag": "Possible mild atelectasis. Possible mild atelectasis.",
+    "llm_con_rag": "Possible mild atelectasis. Descent of the lower lobe of the left lung. No evidence of displaced ribs or pneumothorax. Mild atelectasis with possible displacement of the lower lobe of the left lung. No acute cardiopulmonary abnormality."
+   }
+  ]
+ },
+ "reports_baseline": {
+  "bleu4": 0.011151416984337413,
+  "rougeL": 0.1079391636567694,
+  "bertscore_f1": 0.7336451411247253,
+  "generation_modes": {
+   "llm": 26,
+   "template": 4
+  }
+ },
+ "probe_training": {
+  "created": "2026-12-11T04:30:21",
+  "seed": 42,
+  "config": {
+   "seed": 42,
+   "version": "probe_v1",
+   "standardize": true,
+   "pos_weight_max": 20.0,
+   "batch_size": 128,
+   "max_epochs": 300,
+   "patience": 25,
+   "select_by": "val_auc_macro",
+   "heads": {
+    "linear": {
+     "lr": 0.001,
+     "weight_decay": 0.5
+    },
+    "mlp": {
+     "hidden": 256,
+     "dropout": 0.3,
+     "lr": 0.0003,
+     "weight_decay": 0.1
+    }
+   },
+   "overfit_demo": {
+    "head": "mlp",
+    "epochs": 300
+   },
+   "data_size_fractions": [
+    0.1,
+    0.25,
+    0.5,
+    1.0
+   ]
+  },
+  "n_train": 2703,
+  "n_val": 477,
+  "keys": [
+   "normal",
+   "cardiomegalia",
+   "derrame_pleural",
+   "consolidacion_neumonia",
+   "neumotorax",
+   "atelectasia",
+   "nodulo_masa",
+   "edema"
+  ],
+  "selected": "mlp",
+  "heads": {
+   "linear": {
+    "version": "probe_v1_linear",
+    "hparams": {
+     "lr": 0.001,
+     "weight_decay": 0.5,
+     "batch_size": 128,
+     "max_epochs": 300,
+     "patience": 25,
+     "pos_weight": [
+      1.711,
+      10.216,
+      20.0,
+      18.587,
+      20.0,
+      11.067,
+      20.0,
+      20.0
+     ],
+     "optimizer": "AdamW",
+     "loss": "BCEWithLogits(pos_weight)",
+     "seed": 42,
+     "standardize": true
+    },
+    "best_epoch": 52,
+    "epochs_run": 77,
+    "val_metrics": {
+     "per_finding": {
       "normal": {
-        "name": "Sin hallazgos patológicos",
-        "positives": 147,
-        "threshold": 0.39,
-        "zero_shot": {
-          "auc": 0.717915624747923,
-          "f1": 0.6288659793814433,
-          "precision": 0.5062240663900415,
-          "recall": 0.8299319727891157,
-          "confusion": {
-            "tp": 122,
-            "fp": 119,
-            "fn": 25,
-            "tn": 134
-          }
-        },
-        "zero_shot_rag": {
-          "auc": 0.7593503804683928,
-          "f1": 0.6288659793814433,
-          "precision": 0.5062240663900415,
-          "recall": 0.8299319727891157,
-          "confusion": {
-            "tp": 122,
-            "fp": 119,
-            "fn": 25,
-            "tn": 134
-          }
-        }
+       "auc": 0.7641,
+       "f1": 0.6555,
+       "precision": 0.5182,
+       "recall": 0.892,
+       "positives": 176,
+       "threshold": 0.3719
       },
       "cardiomegalia": {
-        "name": "Cardiomegalia",
-        "positives": 35,
-        "threshold": 0.34,
-        "zero_shot": {
-          "auc": 0.8299021526418786,
-          "f1": 0.40425531914893614,
-          "precision": 0.3220338983050847,
-          "recall": 0.5428571428571428,
-          "confusion": {
-            "tp": 19,
-            "fp": 40,
-            "fn": 16,
-            "tn": 325
-          }
-        },
-        "zero_shot_rag": {
-          "auc": 0.8440313111545987,
-          "f1": 0.4533333333333333,
-          "precision": 0.425,
-          "recall": 0.4857142857142857,
-          "confusion": {
-            "tp": 17,
-            "fp": 23,
-            "fn": 18,
-            "tn": 342
-          }
-        }
+       "auc": 0.9047,
+       "f1": 0.5169,
+       "precision": 0.5,
+       "recall": 0.5349,
+       "positives": 43,
+       "threshold": 0.8779
       },
       "derrame_pleural": {
-        "name": "Derrame pleural",
-        "positives": 13,
-        "threshold": 0.24,
-        "zero_shot": {
-          "auc": 0.8481415225601272,
-          "f1": 0.2727272727272727,
-          "precision": 0.1935483870967742,
-          "recall": 0.46153846153846156,
-          "confusion": {
-            "tp": 6,
-            "fp": 25,
-            "fn": 7,
-            "tn": 362
-          }
-        },
-        "zero_shot_rag": {
-          "auc": 0.8518187239117472,
-          "f1": 0.37037037037037035,
-          "precision": 0.35714285714285715,
-          "recall": 0.38461538461538464,
-          "confusion": {
-            "tp": 5,
-            "fp": 9,
-            "fn": 8,
-            "tn": 378
-          }
-        }
+       "auc": 0.8044,
+       "f1": 0.4706,
+       "precision": 0.5333,
+       "recall": 0.4211,
+       "positives": 19,
+       "threshold": 0.9223
       },
       "consolidacion_neumonia": {
-        "name": "Consolidación / neumonía",
-        "positives": 22,
-        "threshold": 0.29,
-        "zero_shot": {
-          "auc": 0.855940355940356,
-          "f1": 0.32786885245901637,
-          "precision": 0.2564102564102564,
-          "recall": 0.45454545454545453,
-          "confusion": {
-            "tp": 10,
-            "fp": 29,
-            "fn": 12,
-            "tn": 349
-          }
-        },
-        "zero_shot_rag": {
-          "auc": 0.8677849927849928,
-          "f1": 0.4,
-          "precision": 0.4444444444444444,
-          "recall": 0.36363636363636365,
-          "confusion": {
-            "tp": 8,
-            "fp": 10,
-            "fn": 14,
-            "tn": 368
-          }
-        }
+       "auc": 0.8464,
+       "f1": 0.5,
+       "precision": 0.4828,
+       "recall": 0.5185,
+       "positives": 27,
+       "threshold": 0.8554
       },
       "neumotorax": {
-        "name": "Neumotórax",
-        "positives": 3,
-        "threshold": 0.55,
-        "zero_shot": {
-          "auc": 0.4794290512174643,
-          "f1": 0.0,
-          "precision": 0.0,
-          "recall": 0.0,
-          "confusion": {
-            "tp": 0,
-            "fp": 1,
-            "fn": 3,
-            "tn": 396
-          }
-        },
-        "zero_shot_rag": {
-          "auc": 0.4727120067170445,
-          "f1": 0.0,
-          "precision": 0.0,
-          "recall": 0.0,
-          "confusion": {
-            "tp": 0,
-            "fp": 0,
-            "fn": 3,
-            "tn": 397
-          }
-        }
+       "auc": 0.8038,
+       "f1": 0.1818,
+       "precision": 0.125,
+       "recall": 0.3333,
+       "positives": 3,
+       "threshold": 0.654
       },
       "atelectasia": {
-        "name": "Atelectasia",
-        "positives": 34,
-        "threshold": 0.19,
-        "zero_shot": {
-          "auc": 0.45829315332690457,
-          "f1": 0.13986013986013987,
-          "precision": 0.09174311926605505,
-          "recall": 0.29411764705882354,
-          "confusion": {
-            "tp": 10,
-            "fp": 99,
-            "fn": 24,
-            "tn": 267
-          }
-        },
-        "zero_shot_rag": {
-          "auc": 0.6372950819672131,
-          "f1": 0.26666666666666666,
-          "precision": 0.21428571428571427,
-          "recall": 0.35294117647058826,
-          "confusion": {
-            "tp": 12,
-            "fp": 44,
-            "fn": 22,
-            "tn": 322
-          }
-        }
+       "auc": 0.7422,
+       "f1": 0.3027,
+       "precision": 0.1892,
+       "recall": 0.7568,
+       "positives": 37,
+       "threshold": 0.5475
       },
       "nodulo_masa": {
-        "name": "Nódulo / masa pulmonar",
-        "positives": 12,
-        "threshold": 0.17,
-        "zero_shot": {
-          "auc": 0.6572164948453608,
-          "f1": 0.11538461538461539,
-          "precision": 0.075,
-          "recall": 0.25,
-          "confusion": {
-            "tp": 3,
-            "fp": 37,
-            "fn": 9,
-            "tn": 351
-          }
-        },
-        "zero_shot_rag": {
-          "auc": 0.6472293814432989,
-          "f1": 0.13793103448275862,
-          "precision": 0.11764705882352941,
-          "recall": 0.16666666666666666,
-          "confusion": {
-            "tp": 2,
-            "fp": 15,
-            "fn": 10,
-            "tn": 373
-          }
-        }
+       "auc": 0.6089,
+       "f1": 0.2857,
+       "precision": 0.6,
+       "recall": 0.1875,
+       "positives": 16,
+       "threshold": 0.8765
       },
       "edema": {
-        "name": "Edema pulmonar",
-        "positives": 9,
-        "threshold": 0.5,
-        "zero_shot": {
-          "auc": 0.936345552713839,
-          "f1": 0.35294117647058826,
-          "precision": 0.375,
-          "recall": 0.3333333333333333,
-          "confusion": {
-            "tp": 3,
-            "fp": 5,
-            "fn": 6,
-            "tn": 386
-          }
-        },
-        "zero_shot_rag": {
-          "auc": 0.9556692242114236,
-          "f1": 0.2,
-          "precision": 1.0,
-          "recall": 0.1111111111111111,
-          "confusion": {
-            "tp": 1,
-            "fp": 0,
-            "fn": 8,
-            "tn": 391
-          }
-        }
+       "auc": 0.9237,
+       "f1": 0.5455,
+       "precision": 0.6,
+       "recall": 0.5,
+       "positives": 12,
+       "threshold": 0.8969
       }
+     },
+     "auc_macro": 0.7998,
+     "f1_macro": 0.4323,
+     "precision_macro": 0.4436,
+     "recall_macro": 0.518
     },
-    "summary": {
-      "zero_shot": {
-        "auc_macro": 0.7228979884992317,
-        "f1_macro": 0.2802379194290015,
-        "precision_macro": 0.2274949659335265,
-        "recall_macro": 0.39579050151529144
-      },
-      "zero_shot_rag": {
-        "auc_macro": 0.7544863878323389,
-        "f1_macro": 0.30714592302932153,
-        "precision_macro": 0.3830930176358234,
-        "recall_macro": 0.33682712012543947
-      }
-    },
-    "timings_s": {
-      "embedding_mean": 0.24574876492247996,
-      "rag_scoring_mean": 0.04205323056499083
+    "thresholds": {
+     "normal": {
+      "present": 0.3719,
+      "doubtful": 0.371,
+      "val_f1": 0.6555,
+      "val_pos": 176
+     },
+     "cardiomegalia": {
+      "present": 0.8779,
+      "doubtful": 0.6365,
+      "val_f1": 0.5169,
+      "val_pos": 43
+     },
+     "derrame_pleural": {
+      "present": 0.9223,
+      "doubtful": 0.5534,
+      "val_f1": 0.4706,
+      "val_pos": 19
+     },
+     "consolidacion_neumonia": {
+      "present": 0.8554,
+      "doubtful": 0.7016,
+      "val_f1": 0.5,
+      "val_pos": 27
+     },
+     "neumotorax": {
+      "present": 0.654,
+      "doubtful": 0.3924,
+      "val_f1": 0.1818,
+      "val_pos": 3
+     },
+     "atelectasia": {
+      "present": 0.5475,
+      "doubtful": 0.5466,
+      "val_f1": 0.3027,
+      "val_pos": 37
+     },
+     "nodulo_masa": {
+      "present": 0.8765,
+      "doubtful": 0.5259,
+      "val_f1": 0.2857,
+      "val_pos": 16
+     },
+     "edema": {
+      "present": 0.8969,
+      "doubtful": 0.5386,
+      "val_f1": 0.5455,
+      "val_pos": 12
+     }
     }
-  },
-  "reports": {
-    "plantilla_sin_llm": {
-      "bleu4": 0.00742404340835257,
-      "rougeL": 0.1339652589974984,
-      "bertscore_f1": 0.7692217230796814,
-      "generation_modes": {
-        "llm": 0,
-        "template": 30
-      }
+   },
+   "mlp": {
+    "version": "probe_v1_mlp",
+    "hparams": {
+     "hidden": 256,
+     "dropout": 0.3,
+     "lr": 0.0003,
+     "weight_decay": 0.1,
+     "batch_size": 128,
+     "max_epochs": 300,
+     "patience": 25,
+     "pos_weight": [
+      1.711,
+      10.216,
+      20.0,
+      18.587,
+      20.0,
+      11.067,
+      20.0,
+      20.0
+     ],
+     "optimizer": "AdamW",
+     "loss": "BCEWithLogits(pos_weight)",
+     "seed": 42,
+     "standardize": true
     },
-    "llm_sin_rag": {
-      "bleu4": 0.0004987811296606154,
-      "rougeL": 0.043839145483211786,
-      "bertscore_f1": 0.6815318465232849,
-      "generation_modes": {
-        "llm": 30,
-        "template": 0
-      }
-    },
-    "llm_con_rag": {
-      "bleu4": 0.011151416984337413,
-      "rougeL": 0.1079391636567694,
-      "bertscore_f1": 0.7336451411247253,
-      "generation_modes": {
-        "llm": 26,
-        "template": 4
-      }
-    },
-    "n": 30,
-    "llm_time_mean_s": 16.442487635849997,
-    "examples": [
-      {
-        "uid": "1944",
-        "reference": "Calcific density measuring approximately 25 mm projecting over right upper lung, seen well on PA view only. This may represent residua of a healed rib fracture, possibly an osteocartilaginous lesion, or conceivably a granuloma which is difficult to see on the lateral view. This could be followed up in 6 months to confirm stability. Azygos fissure incidentally noted. Lungs overall well expanded and clear. Mediastinal contour in normal limits. No acute cardiopulmonary abnormality identified.",
-        "plantilla_sin_llm": "There is a pulmonary nodule. There is atelectasis. Possible small pleural effusion. Pulmonary nodule. Atelectasis. Possible pleural effusion.",
-        "llm_sin_rag": "Pulmonary nodule present with a probability of 0.54. Atelectasis present with a probability of 0.53. Possible small pleural effusion with a probability of 0.15. There are pulmonary nodules, atelectasis, and a possible small pleural effusion.",
-        "llm_con_rag": "Pulmonary nodule, approximately 2 cm in diameter, located in the right upper lobe. Atelectasis, present, with possible bilateral involvement. Pulmonary nodule and bilateral atelectasis detected."
+    "best_epoch": 6,
+    "epochs_run": 31,
+    "val_metrics": {
+     "per_finding": {
+      "normal": {
+       "auc": 0.7631,
+       "f1": 0.6558,
+       "precision": 0.5111,
+       "recall": 0.9148,
+       "positives": 176,
+       "threshold": 0.3762
       },
-      {
-        "uid": "756",
-        "reference": "Normal cardiomediastinal silhouette. No airspace consolidation, pneumothorax, pleural effusion, or pulmonary edema. No acute bony abnormality. No acute cardiopulmonary disease.",
-        "plantilla_sin_llm": "There is atelectasis. Atelectasis.",
-        "llm_sin_rag": "Atelectasis present Atelectasis present",
-        "llm_con_rag": "Atelectasis present, with possible subsegmentary atelectasis in the left lower lobe. Atelectasis present, with possible subsegmentary atelectasis in the left lower lobe. No other significant findings."
+      "cardiomegalia": {
+       "auc": 0.8992,
+       "f1": 0.5143,
+       "precision": 0.4355,
+       "recall": 0.6279,
+       "positives": 43,
+       "threshold": 0.7156
       },
-      {
-        "uid": "1296",
-        "reference": "No comparison chest x-XXXX. Well-expanded and clear lungs. Mediastinal contour within normal limits. No acute cardiopulmonary abnormality identified.",
-        "plantilla_sin_llm": "The lungs are clear. The heart size is normal. No acute cardiopulmonary abnormality. No acute cardiopulmonary disease.",
-        "llm_sin_rag": "No se detectaron hallazgos patológicos",
-        "llm_con_rag": "No se han detectado hallazgos patológicos. No acute cardiopulmonary disease."
+      "derrame_pleural": {
+       "auc": 0.8972,
+       "f1": 0.5806,
+       "precision": 0.75,
+       "recall": 0.4737,
+       "positives": 19,
+       "threshold": 0.8588
+      },
+      "consolidacion_neumonia": {
+       "auc": 0.8784,
+       "f1": 0.5532,
+       "precision": 0.65,
+       "recall": 0.4815,
+       "positives": 27,
+       "threshold": 0.8595
+      },
+      "neumotorax": {
+       "auc": 0.815,
+       "f1": 0.25,
+       "precision": 0.2,
+       "recall": 0.3333,
+       "positives": 3,
+       "threshold": 0.4266
+      },
+      "atelectasia": {
+       "auc": 0.7391,
+       "f1": 0.322,
+       "precision": 0.2346,
+       "recall": 0.5135,
+       "positives": 37,
+       "threshold": 0.6253
+      },
+      "nodulo_masa": {
+       "auc": 0.5845,
+       "f1": 0.2857,
+       "precision": 0.3333,
+       "recall": 0.25,
+       "positives": 16,
+       "threshold": 0.6149
+      },
+      "edema": {
+       "auc": 0.9199,
+       "f1": 0.4167,
+       "precision": 0.4167,
+       "recall": 0.4167,
+       "positives": 12,
+       "threshold": 0.8093
       }
-    ]
-  },
-  "heatmap_iou": null,
-  "heatmap_iou_note": "N/A: el subconjunto Open-I no trae cajas delimitadoras",
-  "timings": {
-    "imagen_ms": {
-      "mean_ms": 298.1,
-      "p95_ms": 450.0999999999998
+     },
+     "auc_macro": 0.812,
+     "f1_macro": 0.4473,
+     "precision_macro": 0.4414,
+     "recall_macro": 0.5014
     },
-    "rag_casos_ms": {
-      "mean_ms": 95.9,
-      "p95_ms": 194.2
-    },
-    "mapas_ms": {
-      "mean_ms": 856.1,
-      "p95_ms": 3212.3499999999976
-    },
-    "rag_conocimiento_ms": {
-      "mean_ms": 196.7,
-      "p95_ms": 702.4499999999998
-    },
-    "informe_ms": {
-      "mean_ms": 13259.7,
-      "p95_ms": 19668.0
-    },
-    "total_ms": {
-      "mean_ms": 14708.4,
-      "p95_ms": 20073.0
+    "thresholds": {
+     "normal": {
+      "present": 0.3762,
+      "doubtful": 0.376,
+      "val_f1": 0.6558,
+      "val_pos": 176
+     },
+     "cardiomegalia": {
+      "present": 0.7156,
+      "doubtful": 0.6311,
+      "val_f1": 0.5143,
+      "val_pos": 43
+     },
+     "derrame_pleural": {
+      "present": 0.8588,
+      "doubtful": 0.5153,
+      "val_f1": 0.5806,
+      "val_pos": 19
+     },
+     "consolidacion_neumonia": {
+      "present": 0.8595,
+      "doubtful": 0.6455,
+      "val_f1": 0.5532,
+      "val_pos": 27
+     },
+     "neumotorax": {
+      "present": 0.4266,
+      "doubtful": 0.2559,
+      "val_f1": 0.25,
+      "val_pos": 3
+     },
+     "atelectasia": {
+      "present": 0.6253,
+      "doubtful": 0.4588,
+      "val_f1": 0.322,
+      "val_pos": 37
+     },
+     "nodulo_masa": {
+      "present": 0.6149,
+      "doubtful": 0.3689,
+      "val_f1": 0.2857,
+      "val_pos": 16
+     },
+     "edema": {
+      "present": 0.8093,
+      "doubtful": 0.4856,
+      "val_f1": 0.4167,
+      "val_pos": 12
+     }
     }
+   }
   },
-  "timings_n": 10,
-  "memory": {
-    "max_rss_mb": 2077.41015625
+  "overfit": {
+   "sin_regularizacion": {
+    "min_val_loss": 0.7638,
+    "final_val_loss": 4.8518,
+    "final_train_loss": 0.0058,
+    "final_val_auc": 0.7493
+   },
+   "con_regularizacion": {
+    "min_val_loss": 0.7569,
+    "final_val_loss": 2.9276,
+    "final_train_loss": 0.0629,
+    "final_val_auc": 0.785
+   }
   },
-  "elapsed_s": 1290.3
+  "data_size": {
+   "linear": [
+    {
+     "fraction": 0.1,
+     "n": 270,
+     "val_auc_macro": 0.7731,
+     "train_auc_macro": 0.8983
+    },
+    {
+     "fraction": 0.25,
+     "n": 675,
+     "val_auc_macro": 0.782,
+     "train_auc_macro": 0.9576
+    },
+    {
+     "fraction": 0.5,
+     "n": 1351,
+     "val_auc_macro": 0.7903,
+     "train_auc_macro": 0.9456
+    },
+    {
+     "fraction": 1.0,
+     "n": 2703,
+     "val_auc_macro": 0.8063,
+     "train_auc_macro": 0.9068
+    }
+   ],
+   "mlp": [
+    {
+     "fraction": 0.1,
+     "n": 270,
+     "val_auc_macro": 0.7122,
+     "train_auc_macro": 0.9508
+    },
+    {
+     "fraction": 0.25,
+     "n": 675,
+     "val_auc_macro": 0.75,
+     "train_auc_macro": 0.9251
+    },
+    {
+     "fraction": 0.5,
+     "n": 1351,
+     "val_auc_macro": 0.8002,
+     "train_auc_macro": 0.92
+    },
+    {
+     "fraction": 1.0,
+     "n": 2703,
+     "val_auc_macro": 0.8055,
+     "train_auc_macro": 0.8949
+    }
+   ]
+  },
+  "seconds": 81.0
+ },
+ "heatmap_iou": null,
+ "timings": {
+  "imagen_ms": {
+   "mean_ms": 304.6,
+   "p95_ms": 637.0499999999993,
+   "n": 10
+  },
+  "rag_casos_ms": {
+   "mean_ms": 78.8,
+   "p95_ms": 152.79999999999995,
+   "n": 10
+  },
+  "mapas_ms": {
+   "mean_ms": 1147.6,
+   "p95_ms": 3296.2499999999973,
+   "n": 10
+  },
+  "rag_conocimiento_ms": {
+   "mean_ms": 107.6,
+   "p95_ms": 333.14999999999964,
+   "n": 10
+  },
+  "informe_ms": {
+   "mean_ms": 13690.2,
+   "p95_ms": 28658.09999999998,
+   "n": 10
+  },
+  "total_ms": {
+   "mean_ms": 15330.7,
+   "p95_ms": 33048.39999999998,
+   "n": 10
+  },
+  "_modo_llm": {
+   "mean_ms": 1.0,
+   "p95_ms": 1.0,
+   "n": 10
+  }
+ },
+ "timings_n": 10,
+ "scoring_ms": 263.37836727500076,
+ "memory": {
+  "max_rss_mb": 3312.328125
+ },
+ "elapsed_s": 867.3
 }

@@ -16,3 +16,4 @@ Uso exclusivamente académico. Datos desidentificados por la fuente.
 | demo_08.jpg | Sin hallazgos patológicos | No active disease. |
 | demo_09.jpg | Sin hallazgos patológicos | Negative chest x-XXXX. |
 | demo_10.jpg | Cardiomegalia | Mild cardiomegaly. Tortuous aorta. No XXXX consolidation, pleural effusion or pneumothorax. Stable right paratracheal opacity. XXXX correlated XXXX of the chest |
+| demo_11.jpg | Cardiomegalia, Edema pulmonar | Cardiomegaly which appears XXXX from XXXX with probable mild pulmonary edema. . |

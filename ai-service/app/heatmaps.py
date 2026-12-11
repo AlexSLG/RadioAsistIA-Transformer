@@ -128,12 +128,11 @@ def save_heatmap_png(m: np.ndarray, path: str) -> None:
     Image.fromarray(rgba, mode="RGBA").save(path, optimize=True)
 
 
-def compute_heatmaps(clip: BiomedCLIP, x: torch.Tensor, pad: PadInfo, keys: list[str],
-                     pos: np.ndarray, neg: np.ndarray, method: str, out_dir: str, rel_dir: str,
-                     bbox_threshold: float, blur_sigma: float, gray: np.ndarray | None = None,
-                     use_mask: bool = True) -> tuple[dict, dict]:
-    if not keys:
-        return {}, {}
+def finding_maps(clip: BiomedCLIP, x: torch.Tensor, pad: PadInfo, pos: np.ndarray, neg: np.ndarray, method: str,
+                 blur_sigma: float, gray: np.ndarray | None = None, use_mask: bool = True) -> list[np.ndarray]:
+    """Mapas normalizados [0,1] en el marco de la imagen original (uno por par de prompts pos/neg)."""
+    if len(pos) == 0:
+        return []
     if method == "patch_sim":
         maps = patch_sim_maps(clip, x, pos, neg)
     else:
@@ -142,14 +141,26 @@ def compute_heatmaps(clip: BiomedCLIP, x: torch.Tensor, pad: PadInfo, keys: list
         except Exception as e:  # noqa: BLE001
             log.exception("Grad-CAM falló (%s); se usa similitud de parches.", e)
             maps = patch_sim_maps(clip, x, pos, neg)
-    heatmaps, boxes = {}, {}
-    mask = None
-    for key, m in zip(keys, maps):
+    out, mask = [], None
+    for m in maps:
         mo = smooth(to_original_frame(m, pad), blur_sigma)
         if use_mask and gray is not None:
             if mask is None:
                 mask, _ = thorax_mask(cv2.resize(gray, (mo.shape[1], mo.shape[0])))
             mo = _normalize(mo * mask)
+        out.append(mo)
+    return out
+
+
+def compute_heatmaps(clip: BiomedCLIP, x: torch.Tensor, pad: PadInfo, keys: list[str],
+                     pos: np.ndarray, neg: np.ndarray, method: str, out_dir: str, rel_dir: str,
+                     bbox_threshold: float, blur_sigma: float, gray: np.ndarray | None = None,
+                     use_mask: bool = True) -> tuple[dict, dict]:
+    if not keys:
+        return {}, {}
+    maps = finding_maps(clip, x, pad, pos, neg, method, blur_sigma, gray=gray, use_mask=use_mask)
+    heatmaps, boxes = {}, {}
+    for key, mo in zip(keys, maps):
         fname = f"{key}.png"
         save_heatmap_png(mo, os.path.join(out_dir, fname))
         heatmaps[key] = f"{rel_dir}/{fname}"

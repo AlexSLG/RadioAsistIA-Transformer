@@ -43,12 +43,15 @@ class OllamaClient:
         return st
 
     def chat_json(self, system: str, user: str, schema: dict | None, timeout_s: float | None = None,
-                  temperature: float = 0.2, num_predict: int = 700, seed: int = 42) -> dict:
-        """Llama a /api/chat pidiendo salida JSON (con esquema si se da). Lanza excepción si falla."""
+                  temperature: float = 0.2, num_predict: int = 700, seed: int = 42,
+                  examples: list[tuple[str, str]] | None = None) -> dict:
+        """Llama a /api/chat pidiendo salida JSON (con esquema si se da). Lanza excepción si falla.
+        examples: pares (usuario, asistente) few-shot que se anteponen a la consulta."""
+        shots = [m for u, a in (examples or []) for m in ({"role": "user", "content": u}, {"role": "assistant", "content": a})]
         payload = {
             "model": self.model,
             "stream": False,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "messages": [{"role": "system", "content": system}, *shots, {"role": "user", "content": user}],
             "format": schema if schema else "json",
             "options": {"temperature": temperature, "num_ctx": self.num_ctx, "num_predict": num_predict,
                         "seed": seed},

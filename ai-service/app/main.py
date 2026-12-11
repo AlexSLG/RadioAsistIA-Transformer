@@ -1,7 +1,9 @@
 """API del ai-service de RadioAsist IA (solo accesible por la red interna del compose)."""
 from __future__ import annotations
 
+import json
 import logging
+import os
 import threading
 import time
 import uuid
@@ -84,6 +86,12 @@ def model_info():
         "config_updated_at": active["created_at"].isoformat() if active else None,
         "config_updated_by": active.get("created_by") if active else None,
         "fusion": cfg["fusion"],
+        "inference_mode": (cfg.get("inference") or {}).get("mode", "zero_shot_rag"),
+        "modes": {m: {"val_auc_macro": v.get("val_auc_macro"), "val_f1_macro": v.get("val_f1_macro"),
+                      "weights": v.get("weights")} for m, v in (cfg.get("modes") or {}).items()},
+        "probe": analyzer.probe.info() if analyzer.probe else None,
+        "urgent_findings": (cfg.get("urgent") or {}).get("findings", []),
+        "test_metrics": _test_metrics_summary(),
         "zero_shot": cfg["zero_shot"],
         "rag": cfg["rag"],
         "heatmap": cfg["heatmap"],
@@ -93,6 +101,22 @@ def model_info():
         "dataset": meta,
         "zero_shot_stats_available": bool(analyzer.zs_stats()) if analyzer.ready else False,
     }
+
+
+def _test_metrics_summary() -> dict | None:
+    """Resumen de reports/metrics.json (make eval) para el panel del Administrador."""
+    path = os.path.join(settings.reports_dir, "metrics.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            m = json.load(fh)
+    except Exception:  # noqa: BLE001
+        return None
+    models = m.get("classification", {}).get("models", {})
+    return {"created": m.get("created"), "n_test": m.get("classification", {}).get("n"),
+            "models": {k: {"label": v.get("label"), "auc_macro": v.get("auc_macro"), "f1_macro": v.get("f1_macro"),
+                           "auc_macro_ci95": v.get("bootstrap", {}).get("auc_macro_ci95"),
+                           "f1_macro_ci95": v.get("bootstrap", {}).get("f1_macro_ci95")}
+                       for k, v in models.items()}}
 
 
 # ---------------- análisis ----------------
@@ -120,6 +144,18 @@ async def analyze(image: UploadFile = File(...), lang: str = Form("es"), use_rag
     except Exception as e:  # noqa: BLE001
         log.exception("Error en /analyze")
         raise HTTPException(422, f"No se pudo analizar la imagen: {e}") from e
+
+
+@app.post("/triage")
+async def triage(image: UploadFile = File(...)):
+    """Triaje rápido al subir un estudio: hallazgos + bandera de urgencia (sin mapas ni informe)."""
+    _check_ready()
+    data = await _read_image(image)
+    try:
+        return analyzer.triage(data)
+    except Exception as e:  # noqa: BLE001
+        log.exception("Error en /triage")
+        raise HTTPException(422, f"No se pudo clasificar la imagen: {e}") from e
 
 
 def _job_view(j: dict) -> dict:
@@ -193,6 +229,38 @@ def put_config(body: ConfigUpdate):
     if analyzer.ready:
         analyzer.zs_stats()  # recalcula estadísticas si cambiaron los prompts
     return res
+
+
+class ChatIn(BaseModel):
+    question: str
+    findings: list[dict] = []
+    similar_cases: list[dict] = []
+    history: list[dict] = []
+
+
+@app.post("/chat")
+def chat(body: ChatIn):
+    """Asistente RAG para el médico: responde en español citando conocimiento y casos similares."""
+    _check_ready()
+    from .report.chat import answer
+    try:
+        return answer(analyzer, body.question, body.findings, body.similar_cases, body.history,
+                      timeout_s=settings.llm_timeout_s)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+class ModeUpdate(BaseModel):
+    mode: str
+    user: str | None = None
+
+
+@app.put("/config/mode")
+def put_mode(body: ModeUpdate):
+    try:
+        return analyzer.set_mode(body.mode, body.user)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
 
 
 @app.post("/reindex/knowledge")

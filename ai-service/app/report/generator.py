@@ -4,8 +4,12 @@ Salida: lista de oraciones [{sentence_id, section, text, finding_id, confidence,
 """
 from __future__ import annotations
 
+import functools
+import json
 import logging
+import os
 import re
+import unicodedata
 import time
 
 from .llm import OllamaClient
@@ -25,17 +29,88 @@ Redactas un INFORME PRELIMINAR de radiografía de tórax frontal, en español, q
 Reglas obligatorias:
 1. Solo puedes describir los hallazgos de la lista HALLAZGOS DETECTADOS. No inventes hallazgos, medidas, lateralidad ni datos clínicos que no se den.
 2. Escribe exactamente UNA oración por cada hallazgo detectado en el campo "hallazgos", con su finding_id.
-3. Si el estado es "dudoso", usa lenguaje prudente ("no se descarta", "posible", "sugiere").
+3. Estado "presente": redacción AFIRMATIVA ("Se observa...", "Se identifica...", "compatible con..."), sin "posible" ni "no se descarta".
+   Estado "dudoso": redacción PRUDENTE obligatoria ("no se descarta...", "posible...", "sugiere..."); nunca lo afirmes.
 4. Si no hay hallazgos patológicos, escribe una sola oración con finding_id "normal" indicando que no se observan alteraciones agudas evidentes.
 5. Usa terminología radiológica correcta en español, tono técnico y prudente. No des tratamientos ni diagnósticos definitivos.
 6. "impresion" es una sola oración breve que resume los hallazgos, sin títulos ni encabezados.
 7. Puedes basarte en la "oración guía" de cada hallazgo y en el conocimiento de referencia, pero no copies títulos.
-8. Responde únicamente con el JSON pedido (el campo "tecnica" puede ir vacío)."""
+8. La impresión no puede contradecir los hallazgos: si hay alguno "presente", no digas que el estudio es normal.
+9. Responde únicamente con el JSON pedido (el campo "tecnica" puede ir vacío). Sigue el formato de los ejemplos."""
 
 SYSTEM_EN = """You are a radiology report drafting assistant. Write a PRELIMINARY frontal chest X-ray report in English.
 Rules: 1) Only describe findings from the DETECTED FINDINGS list; never invent findings. 2) Exactly ONE sentence per detected
-finding in "hallazgos" with its finding_id. 3) Use cautious wording for "doubtful" findings. 4) If there are no pathological
-findings write one sentence with finding_id "normal". 5) "impresion" is one short summary sentence. 6) Reply only with JSON."""
+finding in "hallazgos" with its finding_id. 3) "present" findings: AFFIRMATIVE wording ("There is...", "consistent with...")
+without "possible"/"cannot be excluded"; "doubtful" findings: CAUTIOUS wording is mandatory ("possible...", "cannot be
+excluded", "may represent"). 4) If there are no pathological findings write one sentence with finding_id "normal".
+5) "impresion" is one short summary sentence that never contradicts the findings (no "normal" if any finding is present).
+6) Reply only with JSON, following the format of the examples."""
+
+
+# ---------------- few-shot desde la base de conocimiento ----------------
+_HEDGES = {"es": ("no se descarta", "posible", "sugiere", "sugestiv", "probable", "dudos", "podría", "puede corresponder",
+                  "valorar", "discret", "límite", "a correlacionar", "no concluyente"),
+           "en": ("possible", "cannot be excluded", "may ", "might", "suggest", "questionable", "equivocal", "borderline",
+                  "probable", "likely", "could", "not excluded", "subtle")}
+
+
+@functools.lru_cache(maxsize=1)
+def _kb_phrases() -> dict[str, tuple[str, str]]:
+    """Frases de la sección "Redacción sugerida" de cada documento de conocimiento: {key: (presente, dudoso)}."""
+    kdir = os.environ.get("KNOWLEDGE_DIR", "/app/knowledge")
+    out = {}
+    try:
+        files = sorted(os.listdir(kdir))
+    except OSError:
+        return out
+    for fn in files:
+        if not fn.endswith(".md") or fn.startswith(("00_", "README")):
+            continue
+        key = fn[3:-3]
+        txt = open(os.path.join(kdir, fn), encoding="utf-8").read()
+        m = re.search(r"## Redacci[oó]n sugerida\s*\n(.*?)(?:\n## |\Z)", txt, re.S)
+        if not m:
+            continue
+        quotes = re.findall(r'"([^"]+)"', m.group(1).replace("\n", " "))
+        if len(quotes) >= 2:
+            out[key] = (quotes[0].strip(), quotes[1].strip())
+    return out
+
+
+def _fewshot(cfg: dict, lang: str) -> list[tuple[str, str]]:
+    """Dos ejemplos de entrada/salida: (1) un hallazgo presente + uno dudoso, (2) estudio sin hallazgos."""
+    cfgk = _cfg_by_key(cfg)
+    kb = _kb_phrases()
+    a, b = "cardiomegalia", "derrame_pleural"
+    if a not in cfgk or b not in cfgk or "normal" not in cfgk:
+        return []
+
+    def phrase(key, status):
+        if lang == "es" and key in kb:
+            return kb[key][0 if status == "presente" else 1]
+        return _template_sentence(cfgk[key], status, lang)
+
+    st = {"presente": "presente", "dudoso": "dudoso"} if lang == "es" else {"presente": "present", "dudoso": "doubtful"}
+    hdr = "HALLAZGOS DETECTADOS:" if lang == "es" else "DETECTED FINDINGS:"
+    u1 = (f"{hdr}\n- finding_id={a} | {cfgk[a]['name_es']} | estado={st['presente']} | probabilidad=0.81\n"
+          f"- finding_id={b} | {cfgk[b]['name_es']} | estado={st['dudoso']} | probabilidad=0.38")
+    imp1 = ("Cardiomegalia. No se descarta derrame pleural pequeño." if lang == "es"
+            else "Cardiomegaly. Small pleural effusion cannot be excluded.")
+    a1 = json.dumps({"tecnica": "", "hallazgos": [{"finding_id": a, "texto": phrase(a, "presente")},
+                                                  {"finding_id": b, "texto": phrase(b, "dudoso")}],
+                     "impresion": imp1}, ensure_ascii=False)
+    u2 = f"{hdr}\n" + ("- ninguno (usar finding_id=normal)" if lang == "es" else "- none (use finding_id=normal)")
+    a2 = json.dumps({"tecnica": "", "hallazgos": [{"finding_id": "normal", "texto": _template_sentence(cfgk["normal"], "presente", lang)}],
+                     "impresion": cfgk["normal"].get("impression_es" if lang == "es" else "impression_en", "")},
+                    ensure_ascii=False)
+    return [(u1, a1), (u2, a2)]
+
+
+def _wording_ok(txt: str, status: str, lang: str) -> bool:
+    """Un hallazgo "dudoso" debe ir con lenguaje prudente y uno "presente" sin él (evita contradicciones)."""
+    low = (txt or "").lower()
+    hedged = any(h in low for h in _HEDGES[lang])
+    return hedged if status == "dudoso" else not any(h in low for h in _HEDGES[lang][:2])
 
 
 def _schema(allowed_ids: list[str]) -> dict:
@@ -84,6 +159,7 @@ def _impression_template(det: list[dict], cfgk: dict, lang: str) -> str:
         parts.append(txt)
     if lang == "en":
         return ". ".join(p[0].upper() + p[1:] for p in parts) + "."
+    parts = [parts[0]] + [p[0].lower() + p[1:] for p in parts[1:]]
     joined = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " y " + parts[-1]
     joined = joined[0].upper() + joined[1:]
     return f"{joined}. Se sugiere correlación clínica y validación por el médico tratante."
@@ -206,6 +282,23 @@ def _looks_copied(txt: str) -> bool:
     return len(low) < 12 or any(m in low for m in _COPY_MARKERS)
 
 
+def _ngrams(txt: str, n: int = 6) -> set[tuple[str, ...]]:
+    w = re.findall(r"\w+", (txt or "").lower())
+    return {tuple(w[i:i + n]) for i in range(len(w) - n + 1)}
+
+
+def _copies_knowledge(txt: str, knowledge: dict, n: int = 6) -> bool:
+    """La oración repite literalmente >= n palabras seguidas de un fragmento de conocimiento (definición, no lectura)."""
+    g = _ngrams(txt, n)
+    if not g:
+        return False
+    return any(g & _ngrams(ch.get("content", ""), n) for chunks in (knowledge or {}).values() for ch in chunks)
+
+
+def _strip_accents(t: str) -> str:
+    return unicodedata.normalize("NFD", t).encode("ascii", "ignore").decode().lower()
+
+
 _NEGATIONS = {"es": ("no se observan", "no se identifican", "sin hallazgos", "sin alteraciones", "normal"),
               "en": ("no acute", "normal", "no evidence", "clear lungs")}
 
@@ -222,6 +315,11 @@ def _contradicts(imp: str, det: list[dict], lang: str) -> bool:
         else ("normal study", "normal radiograph", "image is normal")
     if det and any(k in low for k in normal_kw):
         return True
+    # Un hallazgo "presente" no puede aparecer con lenguaje dudoso en la impresión ("no se descarta edema").
+    present = [_strip_accents(f["name"].split()[0]) for f in det if f["status"] == "presente" and f.get("name")]
+    for clause in re.split(r"[.;,]| y | and ", _strip_accents(imp)):
+        if any(_strip_accents(h) in clause for h in _HEDGES[lang]) and any(w in clause for w in present):
+            return True
     return False
 
 
@@ -247,13 +345,26 @@ def generate_report(findings: list[dict], cfg: dict, similar: list[dict], knowle
             try:
                 # El reintento usa otra semilla y algo más de temperatura (si no, repetiría la misma salida).
                 out = llm.chat_json(system, user, _schema(allowed), timeout_s=remaining,
-                                    temperature=0.2 if attempt == 0 else 0.6, seed=42 + attempt * 101)
+                                    temperature=0.2 if attempt == 0 else 0.6, seed=42 + attempt * 101,
+                                    examples=_fewshot(cfg, lang))
                 valid = _validate_llm(out, det, set(allowed))
                 if valid is None:
                     info["error"] = "Respuesta del LLM descartada por la validación (vacía, inventada o copiada del contexto)"
                     log.warning("LLM descartado (intento %d): %s", attempt + 1, str(out)[:400])
                     continue
                 items, tec, imp = valid
+                # Redacción coherente con el estado: dudoso => prudente; presente => afirmativa.
+                stat = {f["finding_id"]: f["status"] for f in det}
+                fixed = []
+                for fid, txt in items:
+                    if fid in stat and _copies_knowledge(txt, knowledge):
+                        txt = _template_sentence(cfgk[fid], stat[fid], lang)
+                        info.setdefault("copied_fixed", []).append(fid)
+                    elif fid in stat and not _wording_ok(txt, stat[fid], lang):
+                        txt = _template_sentence(cfgk[fid], stat[fid], lang)
+                        info.setdefault("wording_fixed", []).append(fid)
+                    fixed.append((fid, txt))
+                items = fixed
                 # Cada hallazgo detectado debe tener su oración: se completa con plantilla si falta.
                 have = {fid for fid, _ in items}
                 for f in det:
@@ -263,7 +374,7 @@ def generate_report(findings: list[dict], cfg: dict, similar: list[dict], knowle
                 order = {f["finding_id"]: i for i, f in enumerate(det)}
                 items.sort(key=lambda it: order.get(it[0], 99))
                 # La técnica es siempre estándar (el LLM no la redacta) y la impresión se valida.
-                if _looks_copied(imp) or _contradicts(imp, det, lang):
+                if _looks_copied(imp) or _contradicts(imp, det, lang) or _copies_knowledge(imp, knowledge):
                     imp = _impression_template(det, cfgk, lang)
                     info["filled_with_template"].append("impresion")
                 sentences = _assemble(TECNICA[lang], items, imp, det, findings, similar, knowledge)

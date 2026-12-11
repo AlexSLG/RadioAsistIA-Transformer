@@ -33,6 +33,7 @@ x-ai-volumes: &ai-volumes
   - ./demo_images:/demo_images
   - ./data:/project_data
   - ./reports:/reports
+  - ./ai-service/models:/app/models
 
 services:
   db:
@@ -173,6 +174,37 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+
+  # Acceso público temporal (perfil "public"): túnel rápido de Cloudflare hacia el frontend, sin abrir puertos.
+  # make public  ->  make public-url  (la URL *.trycloudflare.com cambia en cada reinicio del túnel).
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["public"]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--url", "http://frontend:80"]
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+  # Capturas de pantalla reproducibles (perfil "tools"): make screenshots
+  screenshots:
+    image: mcr.microsoft.com/playwright/python:v1.49.1-noble
+    profiles: ["tools"]
+    working_dir: /work
+    environment:
+      BASE_URL: http://frontend:80
+      DEMO_MEDICO_PASSWORD: ${DEMO_MEDICO_PASSWORD:-}
+      DEMO_ASISTENTE_PASSWORD: ${DEMO_ASISTENTE_PASSWORD:-}
+      DEMO_PACIENTE_PASSWORD: ${DEMO_PACIENTE_PASSWORD:-}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    volumes:
+      - ./scripts:/work/scripts:ro
+      - ./reports:/work/reports
+    depends_on:
+      frontend:
+        condition: service_healthy
+    command: ["sh", "-c", "pip install -q --no-cache-dir pymupdf==1.25.1 && python scripts/screenshots.py"]
 
 volumes:
   pg_data:

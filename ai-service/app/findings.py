@@ -1,4 +1,4 @@
-"""Configuración de hallazgos y puntaje combinado (zero-shot BiomedCLIP + votos kNN del RAG)."""
+"""Configuración de hallazgos y puntaje combinado (zero-shot BiomedCLIP + votos kNN del RAG + linear probe)."""
 from __future__ import annotations
 
 import copy
@@ -23,7 +23,7 @@ def merge_config(base: dict, override: dict | None) -> dict:
     cfg = copy.deepcopy(base)
     if not override:
         return cfg
-    for section in ("fusion", "zero_shot", "rag", "heatmap", "report"):
+    for section in ("fusion", "zero_shot", "rag", "heatmap", "report", "inference", "modes", "urgent"):
         if isinstance(override.get(section), dict):
             cfg.setdefault(section, {}).update(override[section])
     ov_findings = {f["key"]: f for f in override.get("findings", []) if isinstance(f, dict) and "key" in f}
@@ -49,8 +49,12 @@ def validate_config(cfg: dict) -> list[str]:
         if not f.get("prompts") or not f.get("negatives"):
             errors.append(f"{f['key']}: se requiere al menos un prompt positivo y uno negativo")
     fu = cfg.get("fusion", {})
-    if fu.get("w_zero_shot", 0) < 0 or fu.get("w_rag", 0) < 0 or (fu.get("w_zero_shot", 0) + fu.get("w_rag", 0)) <= 0:
+    ws = [float(fu.get(k, 0) or 0) for k in ("w_zero_shot", "w_rag", "w_probe")]
+    if min(ws) < 0 or sum(ws) <= 0:
         errors.append("fusión: los pesos deben ser no negativos y sumar más que 0")
+    mode = (cfg.get("inference") or {}).get("mode")
+    if mode and mode not in ("zero_shot", "zero_shot_rag", "probe", "ensemble"):
+        errors.append(f"modo de inferencia desconocido: {mode}")
     return errors
 
 
@@ -99,29 +103,41 @@ def status_for(p: float, f: dict) -> str:
     return "ausente"
 
 
-def score_findings(cfg: dict, zs: dict[str, float], votes: dict[str, float] | None, use_rag: bool = True) -> list[dict]:
+def score_findings(cfg: dict, zs: dict[str, float], votes: dict[str, float] | None, use_rag: bool = True,
+                   probe: dict[str, float] | None = None) -> list[dict]:
+    """Promedio ponderado de las fuentes disponibles. Una fuente sin datos (RAG desactivado, probe ausente)
+    se excluye y los pesos restantes se renormalizan."""
     fu = cfg.get("fusion", {})
-    w_zs, w_rag = float(fu.get("w_zero_shot", 0.5)), float(fu.get("w_rag", 0.5))
+    w_zs, w_rag, w_pr = (float(fu.get("w_zero_shot", 0.5) or 0), float(fu.get("w_rag", 0.5) or 0),
+                         float(fu.get("w_probe", 0) or 0))
     if not use_rag or votes is None:
         w_rag = 0.0
-    total = (w_zs + w_rag) or 1.0
+    if probe is None:
+        w_pr = 0.0
+    if w_zs + w_rag + w_pr <= 0:  # p. ej. modo "probe" sin probe cargado: se recurre al zero-shot
+        w_zs = 1.0
+    total = w_zs + w_rag + w_pr
+    urgent_keys = set((cfg.get("urgent") or {}).get("findings", []))
     results = []
     for f in cfg["findings"]:
         k = f["key"]
         p_zs = float(zs.get(k, 0.0))
         p_rag = float(votes.get(k, 0.0)) if (votes is not None and use_rag) else None
-        p = (w_zs * p_zs + (w_rag * p_rag if p_rag is not None else 0.0)) / total
+        p_pr = float(probe.get(k, 0.0)) if probe is not None else None
+        p = (w_zs * p_zs + w_rag * (p_rag or 0.0) + w_pr * (p_pr or 0.0)) / total
         results.append({
             "finding_id": k,
             "name": f["name_es"],
             "probability": round(p, 4),
             "status": status_for(p, f),
-            "urgent": bool(f.get("urgent", False)),
+            "urgent": k in urgent_keys if urgent_keys else bool(f.get("urgent", False)),
             "sources": {
                 "zero_shot": round(p_zs, 4),
                 "rag_votes": None if p_rag is None else round(p_rag, 4),
+                "probe": None if p_pr is None else round(p_pr, 4),
                 "w_zero_shot": round(w_zs / total, 3),
                 "w_rag": round(w_rag / total, 3),
+                "w_probe": round(w_pr / total, 3),
             },
             "thresholds": {"present": f["threshold_present"], "doubtful": f["threshold_doubtful"]},
         })

@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     text_embed_model: str = "intfloat/multilingual-e5-small"
     model_version: str = "radioasist-0.1.0"
     findings_config: str = "/app/config/findings.yaml"
+    probe_path: str = "/app/models/probe_v1.pt"
     knowledge_dir: str = "/app/knowledge"
     heatmap_method: str = ""  # vacío = usar el valor de findings.yaml
     rag_k: int = 0  # 0 = usar el valor de findings.yaml

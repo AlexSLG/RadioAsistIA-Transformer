@@ -8,6 +8,7 @@
   ],
   "findings": "",
   "impression": "Cardiomegaly, aortic ectasia/tortuosity, cardiomediastinal silhouette appears similar to prior. No focal alveolar consolidation, no definite pleural effusion seen. No typical findings of pulmonary edema.",
+  "indication": "XXXX-year-old female, heart palpitations",
   "problems": "Cardiomegaly;Aorta",
   "mesh": "Cardiomegaly;Aorta/tortuous"
  },
@@ -20,6 +21,7 @@
   ],
   "findings": "Heart size within normal limits. No focal alveolar consolidation, no definite pleural effusion seen. No typical findings of pulmonary edema. No pneumothorax.",
   "impression": "No acute cardiopulmonary findings",
+  "indication": "XXXX-year-old male, pain",
   "problems": "Pleural Effusion",
   "mesh": "Pleural Effusion/borderline"
  },
@@ -32,6 +34,7 @@
   ],
   "findings": "The heart, pulmonary XXXX and mediastinum are within normal limits. There is no pleural effusion or pneumothorax. There is a region of left upper lobe perihilar opacity identified.",
   "impression": "Left upper lobe pneumonia. Followup radiographs after appropriate therapy in 8-12 weeks are indicated to exclude an underlying abnormality.",
+  "indication": "XXXX-year-old with XXXX and XXXX.",
   "problems": "Opacity;Pneumonia",
   "mesh": "Opacity/lung/upper lobe/hilum/left;Pneumonia/upper lobe/left"
  },
@@ -44,6 +47,7 @@
   ],
   "findings": "Small 3.3 mm right-sided pneumothorax only visible on the left lateral decubitus film. Left lung is clear. Normal cardiac contour. No evidence of pleural effusion.",
   "impression": "1. Small 3.3 mm right-sided pneumothorax.",
+  "indication": "XXXX-year-old male for rule out pneumothorax.",
   "problems": "Pneumothorax",
   "mesh": "Pneumothorax/right/small"
  },
@@ -57,6 +61,7 @@
   ],
   "findings": "There is widening of the mediastinum. There is moderate cardiomegaly identified. The central pulmonary XXXX appear enlarged. Correlate for pulmonary vascular congestion. No focal infiltrate. No large effusion or pneumothorax.",
   "impression": "1. Moderate increase in size of the cardiac silhouette. Unclear whether this is secondary to cardiomegaly or pericardial effusion. 2. Pulmonary vascular congestion. 3. Widened mediastinum. Maybe secondary to prominent mediastinal fat or tortuous XXXX. However, adenopathy, or mass is not excluded. CT of the chest with contrast is recommended for further evaluation of these findings.",
+  "indication": "XXXX-year-old with shortness of breath.",
   "problems": "Mediastinum;Cardiomegaly;Pulmonary Congestion;Cardiac Shadow",
   "mesh": "Mediastinum/prominent;Cardiomegaly/moderate;Pulmonary Congestion;Cardiac Shadow/enlarged/moderate"
  },
@@ -69,6 +74,7 @@
   ],
   "findings": "Both lungs are clear and expanded with no infiltrates. Basilar focal atelectasis is present in the lingula. Heart size normal. Calcified right hilar XXXX are present",
   "impression": "No active disease.",
+  "indication": "Burmese male has complete TB treatment",
   "problems": "Pulmonary Atelectasis;Calcinosis",
   "mesh": "Pulmonary Atelectasis/lingula/focal;Calcinosis/lung/hilum/right"
  },
@@ -81,6 +87,7 @@
   ],
   "findings": "Two nodules are noted in the right XXXX XXXX measuring 13 mm and one measuring 16 mm in diameter. The smaller one appears to be within the right upper lobe and the large XXXX appears to be within the left lower lobe. No focal consolidation and no other pulmonary nodules are identified. However, if a full evaluation for lung nodules is desired consider XXXX for further evaluation. No pleural effusions or pneumothoraces. Heart and mediastinum of normal size and contour.",
   "impression": "At XXXX 2 right lung pulmonary nodules concerning for<BR>metastatic disease",
+  "indication": "History of testicular cancer status post bone marrow transplant",
   "problems": "Nodule;Nodule",
   "mesh": "Nodule/lung/upper lobe/right;Nodule/lung/lower lobe/left"
  },
@@ -93,6 +100,7 @@
   ],
   "findings": "Both lungs are clear and expanded. Heart and mediastinum normal.",
   "impression": "No active disease.",
+  "indication": "",
   "problems": "normal",
   "mesh": "normal"
  },
@@ -105,6 +113,7 @@
   ],
   "findings": "Cardiac and mediastinal contours are within normal limits. The lungs are clear. Bony structures are intact.",
   "impression": "Negative chest x-XXXX.",
+  "indication": "XXXX.",
   "problems": "normal",
   "mesh": "normal"
  },
@@ -117,7 +126,22 @@
   ],
   "findings": "",
   "impression": "Mild cardiomegaly. Tortuous aorta. No XXXX consolidation, pleural effusion or pneumothorax. Stable right paratracheal opacity. XXXX correlated XXXX of the chest XXXX, XXXX this represents vascular shadows. Mild right apex curvature of the lower thoracic spine. Degenerative endplate spurring mid and lower thoracic spine with minimal grade 1 anterolisthesis of a lower thoracic vertebral level, XXXX T10 on T11.",
+  "indication": "Dyspnea",
   "problems": "Cardiomegaly;Aorta;Opacity;Scoliosis;Osteophyte;Spondylosis",
   "mesh": "Cardiomegaly/mild;Aorta/tortuous;Opacity/right/paratracheal;Scoliosis/thoracic vertebrae/right/mild;Osteophyte/thoracic vertebrae/degenerative;Spondylosis/thoracic vertebrae"
+ },
+ {
+  "file": "demo_11.jpg",
+  "uid": "2570",
+  "image_path": "test/openi_2570.jpg",
+  "labels": [
+   "cardiomegalia",
+   "edema"
+  ],
+  "findings": "There has been interval increase in size of the cardiac silhouette from XXXX. The cardiac fluid is now mildly enlarged. Pulmonary vasculature is increased with mildly increased interstitial markings and fissural thickening, suggesting mild pulmonary edema. There is no focal airspace disease, pneumothorax, or large pleural effusion. Descending thoracic aorta is tortuous. There are no acute bony findings.",
+  "impression": "Cardiomegaly which appears XXXX from XXXX with probable mild pulmonary edema. .",
+  "indication": "XXXX, hypertension.",
+  "problems": "Cardiac Shadow;Pericardial Effusion;Pulmonary Congestion;Markings;Aorta, Thoracic;Cardiomegaly;Pulmonary Edema;Thickening",
+  "mesh": "Cardiac Shadow/enlarged;Pericardial Effusion/mild;Pulmonary Congestion;Markings/lung/interstitial;Aorta, Thoracic/tortuous;Cardiomegaly;Pulmonary Edema/mild;Thickening/pleura"
  }
 ]

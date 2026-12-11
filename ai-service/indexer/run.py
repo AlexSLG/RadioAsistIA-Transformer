@@ -6,8 +6,8 @@
 
 - Lee el dataset de Hugging Face en *streaming* (HfFileSystem + lectura columnar de parquet): solo se
   descargan las columnas necesarias (se omiten las radiografías laterales) y no se guarda el dataset.
-- Se queda con las proyecciones frontales, las redimensiona y separa un conjunto de prueba NO indexado
-  mediante un hash determinista del uid (sin fuga entre índice y prueba).
+- Se queda con TODAS las proyecciones frontales válidas y hace la partición formal entrenamiento/validación/prueba
+  (ver indexer/splits.py): entrenamiento = índice RAG; validación y prueba nunca se indexan.
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ from PIL import Image
 
 from app.analyzer import Analyzer
 from app.config import get_settings
+from indexer import splits
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("radioasist.indexer")
@@ -206,6 +207,12 @@ def pick_demo(an: Analyzer, n: int) -> list[dict]:
         if r["uid"] not in used:
             chosen.append(r)
             used.add(r["uid"])
+    # Caso extra para mostrar el triaje URGENTE (cardiomegalia + edema reales, detectados como "presente" por el
+    # ensamble). Se fija por uid para que la demo sea reproducible; si no está en la prueba, se omite.
+    urgent_uid = os.environ.get("DEMO_URGENT_UID", "2570")
+    extra = next((r for r in rows if r["uid"] == urgent_uid and r["uid"] not in used), None)
+    if extra:
+        chosen.append(extra)
     names = {f["key"]: f["name_es"] for f in an.base_cfg["findings"]}
     os.makedirs(an.s.demo_dir, exist_ok=True)
     for old in os.listdir(an.s.demo_dir):
@@ -301,6 +308,8 @@ def main(argv=None):
     ap.add_argument("--cases", action="store_true")
     ap.add_argument("--demo", action="store_true")
     ap.add_argument("--reset", action="store_true", help="borra los casos del dataset antes de indexar")
+    ap.add_argument("--legacy", action="store_true",
+                    help="indexado antiguo (N_INDEX_SAMPLES + N_TEST_SAMPLES) en lugar de la partición formal")
     ap.add_argument("--mode", choices=["stream", "download"], default="stream",
                     help="stream: lectura columnar remota; download: baja un parquet a la vez y lo borra")
     args = ap.parse_args(argv)
@@ -316,12 +325,17 @@ def main(argv=None):
         log.info("Conocimiento: %s", an.index_knowledge())
     res = {}
     if args.all or args.cases:
+        def run_cases(mode, reset):
+            if args.legacy:
+                return index_cases(an, reset, mode)
+            return splits.build(an, iter_rows, map_labels, label_terms(an.base_cfg),
+                                LICENSE.get(an.s.hf_dataset, "ver dataset"), mode)
         try:
-            res = index_cases(an, args.reset, args.mode)
+            res = run_cases(args.mode, args.reset)
         except Exception as e:  # noqa: BLE001
             if args.mode == "stream":
                 log.warning("Streaming falló (%s). Reintentando en modo download (un parquet a la vez).", e)
-                res = index_cases(an, False, "download")
+                res = run_cases("download", False)
             else:
                 raise
         log.info("Casos: %s", {k: v for k, v in res.items() if not k.startswith("label")})
@@ -330,7 +344,9 @@ def main(argv=None):
     demo = []
     if args.all or args.demo or args.cases:
         demo = pick_demo(an, an.s.n_demo_images)
-    if res:
+    if res and "counts" in res:
+        splits.write_card(an, res, demo, LICENSE.get(an.s.hf_dataset, "ver dataset"))
+    elif res:
         write_dataset_card(an, res, demo)
     log.info("Índice final: %s", an.store.counts())
 
