@@ -5,7 +5,7 @@ import mimetypes
 import os
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,7 +13,7 @@ from ..db import get_db
 from ..models import AiAnalysis, CaseCandidate, Patient, Report, ReportSentence, Study, User, now
 from ..schemas import SentenceUpdate, SignIn, report_out, sentence_out, study_out
 from ..security import get_current_user, require_roles
-from ..services import audit, get_ai, get_storage, new_study_path, sanitize_image
+from ..services import apply_triage, audit, get_ai, get_storage, new_study_path, notify, sanitize_image, triage_study
 
 router = APIRouter(prefix="/api")
 
@@ -56,15 +56,18 @@ async def create_study(request: Request, patient_id: int = Form(...), doctor_id:
               image_height=h, estado="pendiente", subido_por=user.id)
     db.add(s)
     db.flush()
+    triage_study(s, clean)  # marca URGENTE si corresponde (mejor esfuerzo, sin mapas ni LLM)
+    db.flush()
     db.refresh(s)
-    audit(db, user, "estudio_subido", "study", s.id, {"patient_id": patient_id, "doctor_id": doc.id}, request)
+    audit(db, user, "estudio_subido", "study", s.id, {"patient_id": patient_id, "doctor_id": doc.id,
+                                                       "urgente": s.urgente}, request)
     return study_out(s)
 
 
 @router.get("/studies")
 def list_studies(estado: str | None = None, patient_id: int | None = None, db: Session = Depends(get_db),
                  user: User = Depends(require_roles("medico", "asistente"))):
-    stmt = select(Study).order_by(Study.created_at.desc())
+    stmt = select(Study).order_by(Study.urgente.desc(), Study.created_at.desc())
     if user.rol == "medico":
         stmt = stmt.where(Study.doctor_id == user.id)
     if estado:
@@ -80,6 +83,72 @@ def get_study(study_id: int, db: Session = Depends(get_db), user: User = Depends
     s = _study_or_404(db, study_id)
     _check_study_access(user, s)
     return study_out(s, _current_report(db, s.id))
+
+
+# ---------------- comparación con estudio previo ----------------
+def _accepted_findings(r: Report) -> dict[str, str]:
+    """Hallazgos validados por el médico en un informe firmado: {finding_id: texto firmado}."""
+    out = {}
+    for x in r.sentences:
+        if x.seccion == "hallazgos" and x.accion in ("aceptada", "editada") and x.finding_id:
+            out.setdefault(x.finding_id, x.texto_final or x.texto_ia)
+    return out
+
+
+@router.get("/studies/{study_id}/prior")
+def prior_comparison(study_id: int, db: Session = Depends(get_db), user: User = Depends(require_roles("medico"))):
+    """Último estudio FIRMADO anterior del mismo paciente y evolución por hallazgo: nuevo / persiste / resuelto."""
+    s = _study_or_404(db, study_id)
+    _check_study_access(user, s)
+    prev = db.scalar(select(Study).where(Study.patient_id == s.patient_id, Study.id != s.id, Study.estado == "firmado",
+                                         Study.created_at < s.created_at).order_by(Study.created_at.desc()))
+    if not prev:
+        return {"prior": None}
+    prev_rep = db.scalar(select(Report).where(Report.study_id == prev.id, Report.estado == "firmado")
+                         .order_by(Report.firmado_en.desc()))
+    if not prev_rep:
+        return {"prior": None}
+    before = _accepted_findings(prev_rep)
+    cur_rep = _current_report(db, s.id)
+    names = {f["finding_id"]: f["name"] for f in ((prev_rep.analysis.findings if prev_rep.analysis else []) or [])}
+    now_status: dict[str, str] = {}
+    source = None
+    if cur_rep and cur_rep.estado == "firmado":
+        now_status = {k: "presente" for k in _accepted_findings(cur_rep)}
+        source = "informe firmado"
+    elif cur_rep and cur_rep.analysis:
+        for f in cur_rep.analysis.findings:
+            names.setdefault(f["finding_id"], f["name"])
+            if f["status"] in ("presente", "dudoso"):
+                now_status[f["finding_id"]] = f["status"]
+        source = "análisis de IA (pendiente de validación)"
+    elif s.triaje:
+        for f in s.triaje.get("hallazgos", []):
+            names.setdefault(f["finding_id"], f["name"])
+            now_status[f["finding_id"]] = f["status"]
+        source = "triaje de IA"
+    if cur_rep and cur_rep.analysis:
+        names.update({f["finding_id"]: f["name"] for f in cur_rep.analysis.findings})
+    rows = []
+    for k in sorted(set(before) | set(now_status), key=lambda x: (x == "normal", names.get(x, x))):
+        if k == "normal":
+            continue
+        b, n = k in before, k in now_status
+        rows.append({"finding_id": k, "name": names.get(k, k),
+                     "evolucion": "persiste" if (b and n) else ("nuevo" if n else "resuelto"),
+                     "previo": before.get(k), "actual": now_status.get(k)})
+    heat = (prev_rep.analysis.heatmaps or {}) if prev_rep.analysis else {}
+    boxes = (prev_rep.analysis.boxes or {}) if prev_rep.analysis else {}
+    return {
+        "prior": {"study_id": prev.id, "report_id": prev_rep.id, "fecha": prev.created_at.isoformat(),
+                  "firmado_en": prev_rep.firmado_en.isoformat() if prev_rep.firmado_en else None,
+                  "medico": prev_rep.doctor.nombre if prev_rep.doctor else None, "image_path": prev.image_path,
+                  "impresion": prev_rep.impresion_final, "texto_final": prev_rep.texto_final,
+                  "heatmaps": {k: v for k, v in heat.items() if k in before}, "boxes": {k: boxes.get(k) for k in before}},
+        "current_source": source,
+        "comparison": rows,
+        "summary": {e: sum(1 for r in rows if r["evolucion"] == e) for e in ("nuevo", "persiste", "resuelto")},
+    }
 
 
 # ---------------- análisis IA (asíncrono con etapas) ----------------
@@ -110,6 +179,7 @@ def persist_analysis(db: Session, s: Study, result: dict, user_id: int) -> Repor
                    findings=result["findings"], heatmaps=result["heatmaps"], boxes=result["boxes"],
                    similar_cases=result["similar_cases"], knowledge=result.get("knowledge", []),
                    generation_mode=result["generation_mode"], llm_info=result.get("llm", {}),
+                   inference_mode=result.get("inference_mode"),
                    timings_ms=result["timings_ms"], created_by=user_id)
     db.add(a)
     db.flush()
@@ -121,6 +191,7 @@ def persist_analysis(db: Session, s: Study, result: dict, user_id: int) -> Repor
             fuentes={"source_case_ids": sent.get("source_case_ids", []), "knowledge_ids": sent.get("knowledge_ids", [])}))
     db.add(r)
     s.estado = "analizado"
+    apply_triage(s, result["findings"], "analisis", result.get("inference_mode"))
     db.commit()
     db.refresh(r)
     return r
@@ -232,10 +303,49 @@ def sign_report(report_id: int, body: SignIn, request: Request, db: Session = De
     stats = {}
     for s in r.sentences:
         stats[s.accion] = stats.get(s.accion, 0) + 1
+    pacientes = db.scalars(select(User.id).where(User.patient_id == r.study.patient_id, User.activo.is_(True))).all()
+    notify(db, pacientes, "informe_firmado", "Nuevo informe disponible",
+           f"Su informe de {r.study.modalidad.lower()} fue revisado y firmado por {user.nombre}. "
+           "Puede verlo y descargarlo en «Mi historia».", "/paciente")
     audit(db, user, "informe_firmado", "report", r.id, {"feedback": stats, "propuesto_como_caso": body.proponer_caso},
           request)
     db.refresh(r)
     return report_out(r)
+
+
+@router.post("/reports/{report_id}/chat")
+def report_chat(report_id: int, body: dict, request: Request, db: Session = Depends(get_db),
+                user: User = Depends(require_roles("medico"))):
+    """Asistente RAG del médico sobre el análisis de este informe (no modifica el informe)."""
+    r = _report_for_doctor(db, report_id, user)
+    q = str(body.get("question") or "").strip()
+    if len(q) < 3:
+        raise HTTPException(422, "Escriba una pregunta de al menos 3 caracteres")
+    hist = [h for h in (body.get("history") or []) if isinstance(h, dict)][-6:]
+    a = r.analysis
+    res = get_ai().chat({"question": q[:600], "findings": a.findings if a else [],
+                         "similar_cases": a.similar_cases if a else [], "history": hist})
+    audit(db, user, "chat_consulta", "report", r.id, {"pregunta": q[:200], "modo": res.get("mode")}, request)
+    return res
+
+
+def pdf_response(r: Report, for_patient: bool) -> Response:
+    from ..pdf import build_pdf, report_code
+    if r.estado != "firmado":
+        raise HTTPException(409, "Solo se puede exportar a PDF un informe firmado")
+    data = build_pdf(r, get_storage().read, for_patient=for_patient)
+    return Response(data, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="informe_{report_code(r)}.pdf"',
+                             "Cache-Control": "no-store"})
+
+
+@router.get("/reports/{report_id}/pdf")
+def report_pdf(report_id: int, request: Request, db: Session = Depends(get_db),
+               user: User = Depends(require_roles("medico"))):
+    r = _report_for_doctor(db, report_id, user)
+    resp = pdf_response(r, for_patient=False)
+    audit(db, user, "pdf_descargado", "report", r.id, None, request)
+    return resp
 
 
 # ---------------- archivos protegidos (imágenes, mapas, miniaturas RAG) ----------------

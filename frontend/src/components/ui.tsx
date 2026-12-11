@@ -108,7 +108,7 @@ export function Stat({ label, value, icon, tone = "brand" }: { label: string; va
   );
 }
 
-export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+export function Modal({ open, onClose, title, children, footer, wide, size }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean; size?: "xl" }) {
   useEffect(() => {
     if (!open) return;
     const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -118,7 +118,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 animate-fadein" role="dialog" aria-modal="true" aria-label={title}>
-      <div className={cx("card my-8 w-full animate-slideup", wide ? "max-w-3xl" : "max-w-lg")}>
+      <div className={cx("card my-8 w-full animate-slideup", size === "xl" ? "max-w-6xl" : wide ? "max-w-3xl" : "max-w-lg")}>
         <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
           <h2 className="text-base font-semibold text-slate-900">{title}</h2>
           <button onClick={onClose} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Cerrar"><X className="h-5 w-5" /></button>
@@ -146,5 +146,15 @@ export function ProbBar({ value, status }: { value: number; status: string }) {
     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)}>
       <div className={cx("h-full rounded-full transition-all duration-700", color)} style={{ width: `${Math.max(2, value * 100)}%` }} />
     </div>
+  );
+}
+
+/** Insignia roja de estudio URGENTE (triaje de IA); el título lista los hallazgos que la motivan. */
+export function UrgentBadge({ findings }: { findings?: string[] | null }) {
+  return (
+    <span title={findings?.length ? `Urgente por: ${findings.join(", ")}` : "Urgente"}
+      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
+      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" aria-hidden />Urgente
+    </span>
   );
 }

@@ -1,8 +1,8 @@
-import { FileHeart, MessageCircleHeart, Pill, Stethoscope } from "lucide-react";
+import { FileDown, FileHeart, MessageCircleHeart, Pill, Stethoscope } from "lucide-react";
 import { useState } from "react";
 import XrayViewer from "../../components/XrayViewer";
 import { Alert, Badge, Button, Card, Empty, PageHeader, Spinner } from "../../components/ui";
-import { api } from "../../lib/api";
+import { api, downloadFile } from "../../lib/api";
 import { fmtDate, fmtDateTime } from "../../lib/format";
 import { useApi } from "../../lib/hooks";
 import type { Encounter, Patient } from "../../lib/types";
@@ -15,6 +15,12 @@ function ReportCard({ r }: { r: PReport }) {
   const [expl, setExpl] = useState<string | null>(r.explicacion_paciente);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  async function pdf() {
+    setPdfBusy(true); setError(null);
+    try { await downloadFile(`/portal/reports/${r.id}/pdf`, `informe_${r.id}.pdf`); }
+    catch (e) { setError((e as Error).message); } finally { setPdfBusy(false); }
+  }
   async function explain() {
     setBusy(true); setError(null);
     try { setExpl((await api<{ text: string }>(`/portal/reports/${r.id}/explain`, { method: "POST" })).text); }
@@ -23,7 +29,8 @@ function ReportCard({ r }: { r: PReport }) {
   const sections: [string, string][] = [["tecnica", "Técnica"], ["hallazgos", "Hallazgos"], ["impresion", "Impresión"]];
   return (
     <Card title={<span className="flex items-center gap-2"><FileHeart className="h-4 w-4 text-brand-700" />{r.modalidad} · {fmtDate(r.fecha_estudio)}</span>}
-      action={<Badge tone="green">Firmado por su médico</Badge>}>
+      action={<span className="flex items-center gap-2"><Badge tone="green">Firmado por su médico</Badge>
+        <Button size="sm" variant="secondary" loading={pdfBusy} onClick={pdf} icon={<FileDown className="h-3.5 w-3.5" />}>Descargar PDF</Button></span>}>
       <div className="grid gap-5 lg:grid-cols-[1fr_1.1fr]">
         <XrayViewer imagePath={r.image_path} overlayPath={active ? r.heatmaps[active] : null} box={active ? r.boxes[active] : null}
           label={active ? r.oraciones.find((o) => o.finding_id === active)?.hallazgo : null} opacity={opacity} onOpacity={setOpacity}

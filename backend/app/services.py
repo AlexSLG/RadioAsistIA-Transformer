@@ -13,7 +13,7 @@ from PIL import Image, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
 from .config import get_settings
-from .models import AuditLog, User
+from .models import AuditLog, Notification, User
 
 log = logging.getLogger("radioasist.backend")
 
@@ -152,6 +152,9 @@ class AIClient:
         return self._req("POST", "/analyze/jobs", timeout=30, files={"image": ("study.png", image, "image/png")},
                          data={"lang": lang})
 
+    def triage(self, image: bytes, timeout: float = 25) -> dict:
+        return self._req("POST", "/triage", timeout=timeout, files={"image": ("estudio.png", image, "image/png")})
+
     def job(self, job_id: str) -> dict:
         return self._req("GET", f"/analyze/jobs/{job_id}", timeout=15)
 
@@ -163,6 +166,12 @@ class AIClient:
 
     def put_config(self, config: dict, user: str, comment: str | None) -> dict:
         return self._req("PUT", "/config", json={"config": config, "user": user, "comment": comment}, timeout=120)
+
+    def chat(self, payload: dict) -> dict:
+        return self._req("POST", "/chat", json=payload, timeout=90)
+
+    def set_mode(self, mode: str, user: str) -> dict:
+        return self._req("PUT", "/config/mode", json={"mode": mode, "user": user}, timeout=60)
 
     def reindex(self) -> dict:
         return self._req("POST", "/reindex/knowledge", timeout=600)
@@ -183,3 +192,34 @@ class AIClient:
 
 def get_ai() -> AIClient:
     return AIClient(get_settings().ai_service_url)
+
+
+def apply_triage(study, findings: list[dict], source: str, mode: str | None = None) -> None:
+    """Marca el estudio como URGENTE si algún hallazgo urgente (configurable) queda "presente"."""
+    urg = [f.get("name") or f.get("finding_id") for f in findings if f.get("urgent") and f.get("status") == "presente"]
+    study.urgente = bool(urg)
+    study.hallazgos_urgentes = urg
+    study.triaje = {"origen": source, "modo": mode,
+                    "hallazgos": [{"finding_id": f.get("finding_id"), "name": f.get("name"), "status": f.get("status"),
+                                   "probability": f.get("probability")} for f in findings
+                                  if f.get("status") in ("presente", "dudoso")]}
+
+
+def triage_study(study, image: bytes) -> bool:
+    """Triaje al subir (mejor esfuerzo: si el ai-service no responde, el estudio queda sin marcar)."""
+    try:
+        res = get_ai().triage(image)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Triaje no disponible para el estudio %s: %s", getattr(study, "id", "?"), e)
+        return False
+    apply_triage(study, res.get("findings", []), "triaje", res.get("inference_mode"))
+    return True
+
+
+def notify(db: Session, user_ids, tipo: str, titulo: str, mensaje: str | None = None, enlace: str | None = None) -> int:
+    """Crea una notificación interna para cada usuario (se confirma junto con la transacción en curso)."""
+    n = 0
+    for uid in {u for u in user_ids if u}:
+        db.add(Notification(user_id=uid, tipo=tipo, titulo=titulo[:160], mensaje=mensaje, enlace=enlace))
+        n += 1
+    return n

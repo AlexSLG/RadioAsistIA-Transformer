@@ -1,9 +1,9 @@
-import { CalendarPlus, ClipboardPlus, FileText, HeartPulse, Pencil, ScanLine, Stethoscope, TriangleAlert } from "lucide-react";
+import { CalendarPlus, ClipboardPlus, FileDown, FileText, HeartPulse, Pencil, ScanLine, Stethoscope, TriangleAlert } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import PatientForm from "../components/PatientForm";
 import { Alert, Badge, Button, Card, Empty, Field, Modal, PageHeader, Spinner, apptTone, cx, studyTone } from "../components/ui";
-import { api } from "../lib/api";
+import { api, downloadFile } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { APPT_LABEL, fmtDate, fmtDateTime, STUDY_LABEL } from "../lib/format";
 import { useApi } from "../lib/hooks";
@@ -94,7 +94,9 @@ export default function PatientDetail() {
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <p className="flex items-center gap-2 text-sm font-semibold"><FileText className="h-4 w-4 text-brand-700" />Informe de radiografía de tórax</p>
                     <div className="flex items-center gap-2"><Badge tone="green">Firmado {fmtDateTime(r.firmado_en)}</Badge>
-                      <Link to={`/medico/analisis/${r.study_id}`} className="text-xs font-medium text-brand-700 hover:underline">Ver con mapas</Link></div>
+                      <Link to={`/medico/analisis/${r.study_id}`} className="text-xs font-medium text-brand-700 hover:underline">Ver con mapas</Link>
+                      {r.doctor_id === user?.id && <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline"
+                        onClick={() => downloadFile(`/reports/${r.id}/pdf`, `informe_${r.id}.pdf`).catch((e) => alert((e as Error).message))}><FileDown className="h-3.5 w-3.5" />PDF</button>}</div>
                   </div>
                   <p className="whitespace-pre-line text-sm text-slate-700">{r.texto_final}</p>
                   <p className="mt-2 text-xs text-slate-500">Firmado por {r.medico}</p>

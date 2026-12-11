@@ -67,3 +67,22 @@ export function clearFileCache() {
   blobCache.forEach((u) => URL.revokeObjectURL(u));
   blobCache.clear();
 }
+
+/** Descarga un archivo de la API (p. ej. el PDF del informe) con el token y lo guarda en el equipo. */
+export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const res = await fetch(`/api${path}`, { headers: { Authorization: `Bearer ${tokenStore.get() ?? ""}` } });
+  if (!res.ok) {
+    let msg = `Error ${res.status}`;
+    try { msg = errorMessage(await res.json(), res.status); } catch { /* sin cuerpo JSON */ }
+    throw new ApiError(res.status, msg);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}

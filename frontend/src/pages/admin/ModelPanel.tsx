@@ -1,4 +1,4 @@
-import { BrainCircuit, Cpu, Database, RefreshCw, Save, Server, Sparkles } from "lucide-react";
+import { BarChart3, BrainCircuit, Check, Cpu, Database, Layers, RefreshCw, Save, Server, Siren, Sparkles } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Badge, Button, Card, Field, PageHeader, Spinner, cx } from "../../components/ui";
 import { api } from "../../lib/api";
@@ -6,12 +6,27 @@ import { fmtDateTime } from "../../lib/format";
 import { useApi } from "../../lib/hooks";
 
 interface FindingCfg { key: string; name_es: string; threshold_present: number; threshold_doubtful: number; prompts: string[]; negatives: string[]; urgent?: boolean }
-interface Cfg { version: number; fusion: { w_zero_shot: number; w_rag: number }; rag: { k: number; k_votes: number }; heatmap: { method: string; bbox_threshold: number }; findings: FindingCfg[] }
+type Mode = "zero_shot" | "zero_shot_rag" | "probe" | "ensemble";
+interface ModePreset { weights: { w_zero_shot: number; w_rag: number; w_probe: number }; val_auc_macro: number | null; val_f1_macro: number | null }
+interface Cfg { version: number; fusion: { w_zero_shot: number; w_rag: number; w_probe?: number }; inference?: { mode?: Mode; probe_version?: string };
+  modes?: Partial<Record<Mode, ModePreset>>; urgent?: { findings: string[] };
+  rag: { k: number; k_votes: number }; heatmap: { method: string; bbox_threshold: number }; findings: FindingCfg[] }
+interface TestModel { label: string; auc_macro: number | null; f1_macro: number | null; auc_macro_ci95?: number[] | null; f1_macro_ci95?: number[] | null }
 interface Status {
   health: { status: string; models_loaded?: boolean; model_version?: string; device?: { device: string; gpu_name: string | null; cuda_available: boolean; torch_version: string };
     ollama?: { reachable: boolean; model: string; model_available: boolean; version: string | null; loaded_models: string[] }; index?: { cases: number; validated: number; knowledge: number; knowledge_docs: number }; error?: string };
-  info: { vision_model?: string; text_embedding_model?: string; llm_model?: string; config_version?: number; config_updated_at?: string | null; config_updated_by?: string | null; error?: string };
+  info: { vision_model?: string; text_embedding_model?: string; llm_model?: string; config_version?: number; config_updated_at?: string | null; config_updated_by?: string | null; error?: string;
+    inference_mode?: Mode; probe?: { version: string; arch: string; created: string | null; val_auc_macro: number | null } | null;
+    test_metrics?: { created: string; n_test: number; models: Record<string, TestModel> } | null };
 }
+
+const MODES: { key: Mode; label: string; desc: string }[] = [
+  { key: "zero_shot", label: "Zero-shot", desc: "Solo BiomedCLIP con prompts (sin entrenamiento)." },
+  { key: "zero_shot_rag", label: "Zero-shot + RAG", desc: "Zero-shot combinado con los votos de casos similares." },
+  { key: "probe", label: "Linear probe", desc: "Cabeza entrenada sobre BiomedCLIP congelado." },
+  { key: "ensemble", label: "Ensamble", desc: "Zero-shot + RAG + linear probe, pesos elegidos en validación." },
+];
+const pct = (x: number | null | undefined) => (x == null ? "—" : x.toFixed(3));
 
 function StatusTile({ icon, title, ok, children }: { icon: ReactNode; title: string; ok: boolean | null; children: ReactNode }) {
   return (
@@ -36,6 +51,23 @@ export default function ModelPanel() {
   useEffect(() => { if (cfgApi.data) setCfg(structuredClone(cfgApi.data.config)); }, [cfgApi.data]);
 
   const h = status.data?.health;
+  const mode: Mode = cfg?.inference?.mode ?? "zero_shot_rag";
+  const urgent = new Set(cfg?.urgent?.findings ?? []);
+  const toggleUrgent = (key: string) => {
+    if (!cfg) return;
+    const next = new Set(urgent);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    setCfg({ ...cfg, urgent: { findings: cfg.findings.map((f) => f.key).filter((k) => next.has(k)) } });
+  };
+  const wsum = cfg ? (cfg.fusion.w_zero_shot || 0) + (cfg.fusion.w_rag || 0) + (cfg.fusion.w_probe || 0) : 1;
+  async function applyMode(m: Mode) {
+    setBusy(`mode-${m}`); setMsg(null);
+    try {
+      const r = await api<{ version: number }>("/admin/model/mode", { method: "PUT", json: { mode: m } });
+      setMsg({ tone: "green", text: `Modo «${MODES.find((x) => x.key === m)?.label}» aplicado con sus pesos y umbrales calibrados en validación (versión ${r.version}).` });
+      cfgApi.reload(); status.reload();
+    } catch (e) { setMsg({ tone: "red", text: (e as Error).message }); } finally { setBusy(null); }
+  }
   const upd = (key: string, patch: Partial<FindingCfg>) => cfg && setCfg({ ...cfg, findings: cfg.findings.map((f) => (f.key === key ? { ...f, ...patch } : f)) });
 
   async function save() {
@@ -84,14 +116,55 @@ export default function ModelPanel() {
           </StatusTile>
         </div>
       )}
+      {cfg && (
+        <div className="mb-5 grid gap-5 xl:grid-cols-[1fr_1fr]">
+          <Card title={<span className="flex items-center gap-2"><Layers className="h-4 w-4 text-brand-700" />Modo de inferencia</span>}>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {MODES.map((m) => {
+                const pr = cfg.modes?.[m.key];
+                const active = mode === m.key;
+                return (
+                  <div key={m.key} className={cx("rounded-lg border p-3 transition", active ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600" : "border-slate-200")}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold text-slate-800">{m.label}</p>
+                      {active ? <Badge tone="green"><Check className="mr-0.5 inline h-3 w-3" />Activo</Badge> : (
+                        <Button variant="secondary" disabled={!pr} loading={busy === `mode-${m.key}`} onClick={() => applyMode(m.key)}>Aplicar</Button>)}
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">{m.desc}</p>
+                    <p className="mt-2 text-xs text-slate-600">{pr ? <>Validación: AUC macro <strong>{pct(pr.val_auc_macro)}</strong> · F1 macro <strong>{pct(pr.val_f1_macro)}</strong></> : "Sin calibrar: ejecute make train-probe"}</p>
+                    {pr && <p className="text-[11px] text-slate-400">Pesos ZS {pr.weights.w_zero_shot} · RAG {pr.weights.w_rag} · probe {pr.weights.w_probe}</p>}
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-xs text-slate-500">Al aplicar un modo se guardan sus pesos y umbrales por hallazgo (elegidos en el conjunto de validación) como nueva versión; luego puede ajustarlos abajo.
+              {status.data?.info?.probe ? ` Linear probe cargado: ${status.data.info.probe.version} (${status.data.info.probe.arch}).` : " Linear probe no cargado."}</p>
+          </Card>
+          <Card title={<span className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-brand-700" />Métricas en prueba (make eval)</span>} padded={false}>
+            {status.data?.info?.test_metrics ? (
+              <div className="overflow-x-auto"><table className="w-full text-sm">
+                <thead className="bg-slate-50"><tr><th className="th">Modelo</th><th className="th">AUC macro (IC 95 %)</th><th className="th">F1 macro (IC 95 %)</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">{Object.entries(status.data.info.test_metrics.models).map(([k, m]) => (
+                  <tr key={k}><td className="td">{m.label}</td>
+                    <td className="td whitespace-nowrap"><strong>{pct(m.auc_macro)}</strong> <span className="text-xs text-slate-400">{m.auc_macro_ci95 ? `[${m.auc_macro_ci95.map((x) => x.toFixed(2)).join("–")}]` : ""}</span></td>
+                    <td className="td whitespace-nowrap"><strong>{pct(m.f1_macro)}</strong> <span className="text-xs text-slate-400">{m.f1_macro_ci95 ? `[${m.f1_macro_ci95.map((x) => x.toFixed(2)).join("–")}]` : ""}</span></td></tr>))}
+                </tbody></table>
+                <p className="px-4 py-2 text-xs text-slate-500">n = {status.data.info.test_metrics.n_test} estudios de prueba (nunca usados para entrenar ni calibrar) · {fmtDateTime(status.data.info.test_metrics.created)}</p>
+              </div>
+            ) : <p className="p-4 text-sm text-slate-500">Aún no hay métricas. Ejecute <code>make eval</code> para generarlas en reports/metrics.md.</p>}
+          </Card>
+        </div>
+      )}
       {!cfg ? <Spinner /> : (
         <div className="grid gap-5 xl:grid-cols-[1fr_300px]">
-          <Card title={<span className="flex items-center gap-2"><BrainCircuit className="h-4 w-4 text-brand-700" />Umbrales y prompts por hallazgo · versión activa {cfg.version}</span>}>
+          <Card title={<span className="flex items-center gap-2"><BrainCircuit className="h-4 w-4 text-brand-700" />Umbrales, urgencia y prompts por hallazgo · versión activa {cfg.version}</span>}>
             <div className="mb-4 grid gap-3 sm:grid-cols-3">
-              <Field label="Peso RAG (votos kNN)" hint={`Zero-shot: ${(1 - cfg.fusion.w_rag).toFixed(2)}`}>
-                <input type="range" min={0} max={1} step={0.05} value={cfg.fusion.w_rag} className="w-full accent-brand-700"
-                  onChange={(e) => setCfg({ ...cfg, fusion: { w_rag: Number(e.target.value), w_zero_shot: Number((1 - Number(e.target.value)).toFixed(2)) } })} />
-                <span className="text-sm font-medium">{cfg.fusion.w_rag.toFixed(2)}</span>
+              <Field label="Pesos de la fusión" hint={`Normalizados: ZS ${((cfg.fusion.w_zero_shot || 0) / (wsum || 1)).toFixed(2)} · RAG ${((cfg.fusion.w_rag || 0) / (wsum || 1)).toFixed(2)} · probe ${((cfg.fusion.w_probe || 0) / (wsum || 1)).toFixed(2)}`}>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(["w_zero_shot", "w_rag", "w_probe"] as const).map((k) => (
+                    <input key={k} type="number" min={0} max={1} step={0.05} className="input px-2" aria-label={`Peso ${k}`} value={cfg.fusion[k] ?? 0}
+                      onChange={(e) => setCfg({ ...cfg, fusion: { ...cfg.fusion, [k]: Number(e.target.value) } })} />))}
+                </div>
               </Field>
               <Field label="Casos similares (k)"><input type="number" min={1} max={20} className="input" value={cfg.rag.k} onChange={(e) => setCfg({ ...cfg, rag: { ...cfg.rag, k: Number(e.target.value) } })} /></Field>
               <Field label="Método del mapa">
@@ -101,12 +174,19 @@ export default function ModelPanel() {
               </Field>
             </div>
             <div className="overflow-x-auto"><table className="w-full">
-              <thead className="bg-slate-50"><tr><th className="th">Hallazgo</th><th className="th">Umbral presente</th><th className="th">Umbral dudoso</th><th className="th">Prompts</th></tr></thead>
+              <thead className="bg-slate-50"><tr><th className="th">Hallazgo</th><th className="th">Umbral presente</th><th className="th">Umbral dudoso</th><th className="th" title="Si queda «presente», el estudio se marca URGENTE">Urgente</th><th className="th">Prompts</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{cfg.findings.map((f) => (
                 <tr key={f.key} className="align-top">
                   <td className="td"><p className="font-medium">{f.name_es}</p><p className="text-xs text-slate-400">{f.key}</p></td>
                   <td className="td"><input type="number" min={0.01} max={0.99} step={0.01} className="input w-24" value={f.threshold_present} aria-label={`Umbral presente de ${f.name_es}`} onChange={(e) => upd(f.key, { threshold_present: Number(e.target.value) })} /></td>
                   <td className="td"><input type="number" min={0.01} max={0.99} step={0.01} className="input w-24" value={f.threshold_doubtful} aria-label={`Umbral dudoso de ${f.name_es}`} onChange={(e) => upd(f.key, { threshold_doubtful: Number(e.target.value) })} /></td>
+                  <td className="td">
+                    {f.key !== "normal" && (
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs">
+                        <input type="checkbox" className="h-4 w-4 accent-red-600" checked={urgent.has(f.key)} onChange={() => toggleUrgent(f.key)} aria-label={`Marcar ${f.name_es} como urgente`} />
+                        {urgent.has(f.key) && <Siren className="h-3.5 w-3.5 text-red-600" />}
+                      </label>)}
+                  </td>
                   <td className="td w-1/2">
                     <button className="text-xs font-medium text-brand-700 hover:underline" onClick={() => setOpen(open === f.key ? null : f.key)}>{open === f.key ? "Ocultar" : `Editar (${f.prompts.length} positivos / ${f.negatives.length} negativos)`}</button>
                     {open === f.key && (

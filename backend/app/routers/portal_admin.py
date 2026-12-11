@@ -91,6 +91,18 @@ def portal_explain(report_id: int, request: Request, db: Session = Depends(get_d
     return {"text": r.explicacion_paciente, "mode": r.explicacion_modo}
 
 
+@router.get("/portal/reports/{report_id}/pdf")
+def portal_report_pdf(report_id: int, request: Request, db: Session = Depends(get_db),
+                      user: User = Depends(require_roles("paciente"))):
+    from .studies import pdf_response
+    r = db.get(Report, report_id)
+    if not r or r.estado != "firmado" or r.study.patient_id != _patient_id(user):
+        raise HTTPException(404, "Informe no encontrado")
+    resp = pdf_response(r, for_patient=True)
+    audit(db, user, "pdf_descargado", "report", r.id, {"portal": True}, request)
+    return resp
+
+
 @router.get("/portal/appointments")
 def portal_appointments(db: Session = Depends(get_db), user: User = Depends(require_roles("paciente"))):
     pid = _patient_id(user)
@@ -133,6 +145,17 @@ def put_model_config(body: ConfigIn, request: Request, db: Session = Depends(get
                      admin: User = Depends(require_roles("admin"))):
     res = get_ai().put_config(body.config, admin.email, body.comment)
     audit(db, admin, "config_modelo_actualizada", "model_config", res.get("version"), {"comentario": body.comment}, request)
+    return res
+
+
+@router.put("/admin/model/mode")
+def put_model_mode(body: dict, request: Request, db: Session = Depends(get_db),
+                   admin: User = Depends(require_roles("admin"))):
+    mode = str(body.get("mode") or "")
+    if mode not in ("zero_shot", "zero_shot_rag", "probe", "ensemble"):
+        raise HTTPException(422, "Modo de inferencia no válido")
+    res = get_ai().set_mode(mode, admin.email)
+    audit(db, admin, "modo_inferencia_cambiado", "model_config", res.get("version"), {"modo": mode}, request)
     return res
 
 

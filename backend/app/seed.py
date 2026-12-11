@@ -18,12 +18,12 @@ from sqlalchemy import delete, select, text
 
 from .config import get_settings
 from .db import SessionLocal
-from .models import (AiAnalysis, Appointment, AuditLog, CaseCandidate, Encounter, Patient, Report, ReportSentence,
-                     Study, User)
+from .models import (AiAnalysis, Appointment, AuditLog, CaseCandidate, Encounter, Notification, Patient, Report,
+                     ReportSentence, Study, User)
 from .routers.clinical import TZ
 from .routers.studies import build_final_text, persist_analysis
 from .security import hash_password
-from .services import AIClient, get_storage, new_study_path, sanitize_image
+from .services import AIClient, get_storage, new_study_path, sanitize_image, triage_study
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s seed: %(message)s")
 log = logging.getLogger("seed")
@@ -59,7 +59,7 @@ def _pw(env_value: str, who: str) -> str:
 
 
 def reset(db) -> None:
-    for model in (CaseCandidate, ReportSentence, Report, AiAnalysis, Study, Encounter, Appointment, AuditLog):
+    for model in (Notification, CaseCandidate, ReportSentence, Report, AiAnalysis, Study, Encounter, Appointment, AuditLog):
         db.execute(delete(model))
     db.execute(User.__table__.update().values(patient_id=None))
     db.execute(Patient.__table__.update().values(created_by=None))
@@ -129,6 +129,13 @@ def seed_appointments(db, users, patients) -> None:
         (2, 8, 30, 0, "Resultados de laboratorio", "programada"),
         (3, 11, 0, 2, "Control post tratamiento", "programada"),
         (-7, 10, 0, 0, "Control anual", "atendida"),
+        (-1, 8, 30, 4, "Control de EPOC, espirometría", "atendida"),
+        (-1, 15, 0, 6, "Chequeo preventivo (reprogramado)", "atendida"),
+        (-2, 10, 0, 3, "Tos crónica", "cancelada"),
+        (1, 15, 30, 1, "Control de diuréticos", "programada"),
+        (2, 16, 0, 5, "Evaluación preoperatoria", "programada"),
+        (4, 9, 0, 2, "Control de neumonía", "programada"),
+        (4, 11, 30, 7, "Lectura de radiografía de control", "programada"),
     ]
     for d, h, m, pi, motivo, estado in plan:
         db.add(Appointment(patient_id=patients[pi].id, doctor_id=doc.id, fecha_hora=at(d, h, m), motivo=motivo,
@@ -203,6 +210,38 @@ def seed_signed_example(db, users, patients) -> None:
     log.info("Informe firmado de ejemplo creado (modo %s).", result["generation_mode"])
 
 
+FOLLOWUP_IMAGE = os.environ.get("SEED_FOLLOWUP_IMAGE", "demo_11.jpg")
+
+
+def seed_followup_study(db, users, patients) -> None:
+    """Estudio NUEVO pendiente para Rosa (que ya tiene uno firmado): permite la comparación con el previo."""
+    doc, pac = users["medico"], patients[0]
+    if db.scalar(select(Study).where(Study.patient_id == pac.id, Study.estado != "firmado")):
+        return
+    if not db.scalar(select(Study).where(Study.patient_id == pac.id, Study.estado == "firmado")):
+        return
+    data = _demo_image(FOLLOWUP_IMAGE) or _demo_image("demo_05.jpg")
+    if data is None:
+        return
+    clean, w, h = sanitize_image(data, "image/jpeg")
+    rel = get_storage().save(new_study_path(), clean)
+    db.add(Study(patient_id=pac.id, doctor_id=doc.id, indicacion="Disnea y edemas en miembros inferiores desde hace 1 semana.",
+                 image_path=rel, image_width=w, image_height=h, estado="pendiente", subido_por=users["asistente"].id))
+    db.commit()
+    log.info("Estudio de control pendiente creado para la paciente demo (comparación con estudio previo).")
+
+
+def triage_pending(db) -> None:
+    """Triaje (urgencia) de los estudios pendientes que aún no lo tienen."""
+    n = 0
+    for st in db.scalars(select(Study).where(Study.estado == "pendiente", Study.triaje.is_(None))):
+        if triage_study(st, get_storage().read(st.image_path)):
+            n += 1
+    db.commit()
+    urg = db.scalars(select(Study).where(Study.urgente.is_(True), Study.estado != "firmado")).all()
+    log.info("Triaje aplicado a %d estudio(s); urgentes: %s", n, [s.id for s in urg])
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--reset", action="store_true")
@@ -224,6 +263,12 @@ def main(argv=None):
             except Exception as e:  # noqa: BLE001
                 db.rollback()
                 log.warning("No se pudo crear el informe firmado de ejemplo: %s", e)
+            try:
+                seed_followup_study(db, users, patients)
+                triage_pending(db)
+            except Exception as e:  # noqa: BLE001
+                db.rollback()
+                log.warning("No se pudo completar el triaje del seed: %s", e)
         log.info("Seed completo. Usuarios: medico@demo.pe, asistente@demo.pe, paciente@demo.pe, admin@demo.pe")
     finally:
         db.close()

@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 from .config import get_settings
 from .db import engine
-from .routers import auth_users, clinical, portal_admin, studies
+from .routers import auth_users, clinical, notifications, portal_admin, studies
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 settings = get_settings()
@@ -21,7 +21,7 @@ app = FastAPI(title="RadioAsist IA — backend", version="0.1.0", docs_url="/api
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_list, allow_credentials=True,
                    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 
-for r in (auth_users.router, clinical.router, studies.router, portal_admin.router):
+for r in (auth_users.router, clinical.router, studies.router, portal_admin.router, notifications.router):
     app.include_router(r)
 
 

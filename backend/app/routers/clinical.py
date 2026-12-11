@@ -13,7 +13,7 @@ from ..models import Appointment, Encounter, Patient, Report, Study, User
 from ..schemas import (AppointmentIn, AppointmentUpdate, EncounterIn, PatientIn, PatientUpdate, appointment_out,
                        encounter_out, patient_out, report_out, study_out)
 from ..security import require_roles
-from ..services import audit
+from ..services import audit, notify
 
 router = APIRouter(prefix="/api")
 TZ = ZoneInfo("America/Lima")
@@ -149,8 +149,16 @@ def update_appointment(appointment_id: int, body: AppointmentUpdate, request: Re
     data = body.model_dump(exclude_unset=True)
     if "fecha_hora" in data and data["fecha_hora"]:
         data["fecha_hora"] = localize(data["fecha_hora"])
+    prev_state = a.estado
     for k, v in data.items():
         setattr(a, k, v)
+    if data.get("estado") == "atendida" and prev_state != "atendida":
+        asistentes = db.scalars(select(User.id).where(User.rol == "asistente", User.activo.is_(True))).all()
+        hora = a.fecha_hora.astimezone(TZ).strftime("%d/%m %H:%M") if a.fecha_hora else ""
+        notify(db, [x for x in asistentes if x != user.id], "cita_atendida",
+               f"Cita atendida: {a.patient.nombres} {a.patient.apellidos}",
+               f"{a.doctor.nombre if a.doctor else 'El médico'} marcó como atendida la cita de las {hora} ({a.motivo}).",
+               f"/asistente/pacientes/{a.patient_id}")
     audit(db, user, "cita_editada", "appointment", a.id, {k: str(v) for k, v in data.items()}, request)
     return appointment_out(a)
 
@@ -186,9 +194,10 @@ def dashboard_medico(db: Session = Depends(get_db), user: User = Depends(require
     citas = db.scalars(select(Appointment).where(Appointment.doctor_id == user.id, Appointment.fecha_hora >= start,
                                                  Appointment.fecha_hora < end).order_by(Appointment.fecha_hora)).all()
     pendientes = db.scalars(select(Study).where(Study.doctor_id == user.id, Study.estado == "pendiente")
-                            .order_by(Study.created_at)).all()
-    borradores = db.scalars(select(Report).where(Report.doctor_id == user.id, Report.estado == "borrador")
-                            .order_by(Report.created_at.desc())).all()
+                            .order_by(Study.urgente.desc(), Study.created_at)).all()
+    borradores = db.scalars(select(Report).join(Study, Report.study_id == Study.id)
+                            .where(Report.doctor_id == user.id, Report.estado == "borrador")
+                            .order_by(Study.urgente.desc(), Report.created_at.desc())).all()
     firmados_hoy = db.scalar(select(func.count()).select_from(Report).where(
         Report.doctor_id == user.id, Report.estado == "firmado", Report.firmado_en >= start)) or 0
     return {
@@ -196,10 +205,12 @@ def dashboard_medico(db: Session = Depends(get_db), user: User = Depends(require
         "estudios_pendientes": [study_out(s) for s in pendientes],
         "informes_por_firmar": [{"id": r.id, "study_id": r.study_id, "created_at": r.created_at.isoformat(),
                                  "paciente": f"{r.study.patient.nombres} {r.study.patient.apellidos}",
+                                 "urgente": r.study.urgente, "hallazgos_urgentes": r.study.hallazgos_urgentes or [],
                                  "pendientes": sum(1 for s in r.sentences if s.accion == "pendiente"),
                                  "total": len(r.sentences)} for r in borradores],
         "resumen": {"citas_hoy": len(citas), "pendientes": len(pendientes), "por_firmar": len(borradores),
-                    "firmados_hoy": firmados_hoy},
+                    "firmados_hoy": firmados_hoy,
+                    "urgentes": sum(1 for x in pendientes if x.urgente) + sum(1 for r in borradores if r.study.urgente)},
     }
 
 
@@ -213,4 +224,6 @@ def dashboard_asistente(db: Session = Depends(get_db), _: User = Depends(require
         by_state[a.estado] = by_state.get(a.estado, 0) + 1
     return {"citas_hoy": [appointment_out(a) for a in citas], "por_estado": by_state,
             "pacientes": db.scalar(select(func.count()).select_from(Patient)) or 0,
-            "estudios_pendientes": db.scalar(select(func.count()).select_from(Study).where(Study.estado == "pendiente")) or 0}
+            "estudios_pendientes": db.scalar(select(func.count()).select_from(Study).where(Study.estado == "pendiente")) or 0,
+            "estudios_urgentes": db.scalar(select(func.count()).select_from(Study).where(
+                Study.estado != "firmado", Study.urgente.is_(True))) or 0}

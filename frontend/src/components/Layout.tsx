@@ -1,6 +1,7 @@
 import { Activity, BrainCircuit, CalendarDays, ChevronRight, ClipboardList, FileHeart, GraduationCap, History, Info, LayoutDashboard, LogOut, Menu, ScanLine, ShieldCheck, Upload, Users, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import NotificationBell from "./NotificationBell";
 import { useAuth } from "../lib/auth";
 import { ROLE_LABEL } from "../lib/format";
 import { cx } from "./ui";
@@ -122,6 +123,7 @@ export default function Layout() {
             <Breadcrumbs />
           </div>
           <div className="flex items-center gap-3">
+            <NotificationBell />
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium text-slate-800">{user.nombre}</p>
               <p className="text-xs text-slate-500">{ROLE_LABEL[user.rol]}</p>

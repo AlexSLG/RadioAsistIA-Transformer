@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, false as sa_false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -99,6 +99,10 @@ class Study(Base):
     image_height: Mapped[int | None] = mapped_column(Integer)
     estado: Mapped[str] = mapped_column(String(20), default="pendiente", index=True)
     subido_por: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    # Triaje: URGENTE si algún hallazgo configurado como urgente queda "presente" (al subir o al analizar).
+    urgente: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false(), index=True)
+    hallazgos_urgentes: Mapped[list] = mapped_column(JSON, default=list)
+    triaje: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=now)
     patient: Mapped[Patient] = relationship(foreign_keys=[patient_id])
     doctor: Mapped[User] = relationship(foreign_keys=[doctor_id])
@@ -118,6 +122,7 @@ class AiAnalysis(Base):
     similar_cases: Mapped[list] = mapped_column(JSON, default=list)
     knowledge: Mapped[list] = mapped_column(JSON, default=list)
     generation_mode: Mapped[str] = mapped_column(String(20))
+    inference_mode: Mapped[str | None] = mapped_column(String(20))
     llm_info: Mapped[dict] = mapped_column(JSON, default=dict)
     timings_ms: Mapped[dict] = mapped_column(JSON, default=dict)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
@@ -187,3 +192,16 @@ class AuditLog(Base):
     detalle: Mapped[dict | None] = mapped_column(JSON)
     ip: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=now, server_default=func.now(), index=True)
+
+
+class Notification(Base):
+    """Notificación interna (campana): informe firmado para el paciente, cita atendida para el asistente, etc."""
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    tipo: Mapped[str] = mapped_column(String(40))
+    titulo: Mapped[str] = mapped_column(String(160))
+    mensaje: Mapped[str | None] = mapped_column(Text)
+    enlace: Mapped[str | None] = mapped_column(String(200))
+    leida: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false(), index=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=now)

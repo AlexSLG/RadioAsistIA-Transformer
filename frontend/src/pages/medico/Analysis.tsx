@@ -1,9 +1,11 @@
-import { BookOpen, Check, CheckCircle2, ChevronDown, Circle, Clock, Cpu, FileSignature, ImagePlus, Loader2, Pencil, RotateCcw, ScanLine, Sparkles, Undo2, UploadCloud, X } from "lucide-react";
+import { BookOpen, Check, CheckCircle2, ChevronDown, Circle, Clock, Cpu, FileDown, FileSignature, ImagePlus, Loader2, Pencil, RotateCcw, ScanLine, Sparkles, Undo2, UploadCloud, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import ChatAssistant from "../../components/ChatAssistant";
+import PriorComparison from "../../components/PriorComparison";
 import XrayViewer from "../../components/XrayViewer";
-import { Alert, Badge, Button, Card, Disclaimer, Empty, Field, PageHeader, ProbBar, Spinner, cx, statusTone, studyTone } from "../../components/ui";
-import { api } from "../../lib/api";
+import { Alert, Badge, Button, Card, Disclaimer, Empty, Field, PageHeader, ProbBar, Spinner, UrgentBadge, cx, statusTone, studyTone } from "../../components/ui";
+import { api, downloadFile } from "../../lib/api";
 import { fmtDateTime, ms, pct, SECTION_LABEL, STATUS_LABEL, STUDY_LABEL } from "../../lib/format";
 import { useApi, useAuthImage } from "../../lib/hooks";
 import type { Analysis as AnalysisT, Finding, JobStatus, Patient, Report, Sentence, SimilarCase, Study } from "../../lib/types";
@@ -324,6 +326,8 @@ function Workspace({ report, setReport, onReanalyze }: { report: Report; setRepo
             <div className="mt-4"><Alert tone="green" title="Informe firmado">
               Firmado por {report.medico} el {fmtDateTime(report.firmado_en)}. Ya está disponible en la historia del paciente.{" "}
               <Link className="font-medium underline" to={`/medico/pacientes/${study.patient_id}`}>Ver ficha</Link>
+              <div className="mt-2"><Button size="sm" variant="secondary" icon={<FileDown className="h-3.5 w-3.5" />}
+                onClick={() => downloadFile(`/reports/${report.id}/pdf`, `informe_${report.id}.pdf`).catch((e) => setError((e as Error).message))}>Descargar PDF</Button></div>
             </Alert></div>
           ) : (
             <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
@@ -351,7 +355,8 @@ function Workspace({ report, setReport, onReanalyze }: { report: Report; setRepo
       {/* Columna 3: hallazgos, casos similares, tiempos */}
       <div className="space-y-3">
         <div className="grid gap-3">
-          <Card title="Hallazgos detectados">
+          <PriorComparison studyId={study.id} imagePath={study.image_path} analysis={a} reportVersion={`${report.id}-${report.estado}`} />
+          <Card title="Hallazgos detectados" action={<span className="text-[11px] text-slate-400" title="Modo de inferencia configurado por el Administrador">{MODE_LABEL[(a as { inference_mode?: string }).inference_mode ?? ""] ?? ""}</span>}>
             <ul className="space-y-2.5">
               {sorted.map((f) => {
                 const hasMap = !!a.heatmaps[f.finding_id];
@@ -363,7 +368,7 @@ function Workspace({ report, setReport, onReanalyze }: { report: Report; setRepo
                         <span className="flex items-center gap-2"><span className="tabular-nums text-xs text-slate-600">{pct(f.probability)}</span><Badge tone={statusTone(f.status)}>{STATUS_LABEL[f.status]}</Badge></span>
                       </div>
                       <ProbBar value={f.probability} status={f.status} />
-                      <p className="mt-1 text-[11px] text-slate-400">Zero-shot {pct(f.sources.zero_shot)} · votos RAG {f.sources.rag_votes == null ? "—" : pct(f.sources.rag_votes)}</p>
+                      <SourceBreakdown s={f.sources} />
                     </button>
                   </li>
                 );
@@ -404,6 +409,35 @@ function Workspace({ report, setReport, onReanalyze }: { report: Report; setRepo
 }
 
 /* ============================ Página ============================ */
+const MODE_LABEL: Record<string, string> = { zero_shot: "Zero-shot", zero_shot_rag: "Zero-shot + RAG", probe: "Linear probe", ensemble: "Ensamble" };
+const SOURCE_STYLE = [
+  { key: "zero_shot", w: "w_zero_shot", label: "Zero-shot", color: "bg-sky-400" },
+  { key: "rag_votes", w: "w_rag", label: "RAG", color: "bg-emerald-400" },
+  { key: "probe", w: "w_probe", label: "Probe", color: "bg-violet-400" },
+] as const;
+
+/** Aporte de cada fuente a la probabilidad final: peso normalizado × probabilidad de la fuente. */
+function SourceBreakdown({ s }: { s: Finding["sources"] }) {
+  const parts = SOURCE_STYLE.map((x) => {
+    const p = s[x.key as keyof typeof s] as number | null | undefined;
+    const w = (s[x.w as keyof typeof s] as number | undefined) ?? 0;
+    return { ...x, p, w, c: p == null ? 0 : p * w };
+  }).filter((x) => x.w > 0 && x.p != null);
+  return (
+    <div className="mt-1" aria-label="Aporte de cada fuente">
+      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+        {parts.map((x) => <span key={x.key} className={x.color} style={{ width: `${Math.max(x.c * 100, 0)}%` }} title={`${x.label}: ${pct(x.p)} × peso ${x.w.toFixed(2)} = ${pct(x.c)}`} />)}
+      </div>
+      <p className="mt-1 flex flex-wrap gap-x-2.5 text-[11px] text-slate-500">
+        {parts.map((x) => (
+          <span key={x.key} className="inline-flex items-center gap-1" title={`Probabilidad de la fuente × peso normalizado`}>
+            <span className={cx("inline-block h-2 w-2 rounded-sm", x.color)} />{x.label} {pct(x.p)} <span className="text-slate-400">×{x.w.toFixed(2)}</span>
+          </span>))}
+      </p>
+    </div>
+  );
+}
+
 export default function Analysis() {
   const { studyId } = useParams();
   if (!studyId) return <NewAnalysis />;
@@ -470,13 +504,15 @@ function StudyAnalysis({ studyId }: { studyId: number }) {
   return (
     <>
       <PageHeader title="Análisis IA de radiografía"
-        subtitle={<>{study.paciente} · {study.modalidad} · subido {fmtDateTime(study.created_at)}</>}
+        subtitle={<span className="inline-flex flex-wrap items-center gap-2">{study.paciente} · {study.modalidad} · subido {fmtDateTime(study.created_at)}
+          {study.urgente && study.estado !== "firmado" && <UrgentBadge findings={study.hallazgos_urgentes} />}</span>}
         actions={<Link to="/medico/analisis"><Button variant="secondary" icon={<ImagePlus className="h-4 w-4" />}>Otro estudio</Button></Link>} />
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
       {running ? (
         <Progress job={job} elapsed={elapsed} />
       ) : report?.analysis ? (
-        <Workspace report={report} setReport={setReport} onReanalyze={() => { setReport(null); start(); }} />
+        <><Workspace report={report} setReport={setReport} onReanalyze={() => { setReport(null); start(); }} />
+          <ChatAssistant reportId={report.id} /></>
       ) : (
         <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           <XrayViewer imagePath={study.image_path} opacity={opacity} onOpacity={setOpacity} />
@@ -485,6 +521,9 @@ function StudyAnalysis({ studyId }: { studyId: number }) {
               <div><dt className="text-slate-500">Paciente</dt><dd className="font-medium">{study.paciente} (DNI {study.paciente_dni})</dd></div>
               <div><dt className="text-slate-500">Indicación</dt><dd>{study.indicacion || "—"}</dd></div>
               <div><dt className="text-slate-500">Médico asignado</dt><dd>{study.medico}</dd></div>
+              {!!study.triaje?.hallazgos?.length && (
+                <div><dt className="text-slate-500">Triaje de IA al subir</dt>
+                  <dd className="mt-1 flex flex-wrap gap-1">{study.triaje.hallazgos.map((h) => <Badge key={h.finding_id} tone={statusTone(h.status as Finding["status"])}>{h.name} · {h.status}</Badge>)}</dd></div>)}
             </dl>
             <Button className="mt-5 w-full" size="lg" onClick={start} icon={<Sparkles className="h-4 w-4" />}>Analizar con IA</Button>
             <p className="mt-3 text-xs text-slate-500">Se obtendrán hallazgos con probabilidad, mapas de calor, casos similares y un informe preliminar en español.</p>

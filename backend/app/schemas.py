@@ -158,7 +158,9 @@ def study_out(s: Study, report: Report | None = None) -> dict:
             "paciente": f"{s.patient.nombres} {s.patient.apellidos}" if s.patient else None,
             "paciente_dni": s.patient.dni if s.patient else None,
             "medico": s.doctor.nombre if s.doctor else None,
-            "report_id": report.id if report else None, "report_estado": report.estado if report else None}
+            "report_id": report.id if report else None, "report_estado": report.estado if report else None,
+            "urgente": bool(getattr(s, "urgente", False)), "hallazgos_urgentes": getattr(s, "hallazgos_urgentes", None) or [],
+            "triaje": getattr(s, "triaje", None)}
 
 
 def sentence_out(s: ReportSentence) -> dict:
@@ -184,5 +186,6 @@ def report_out(r: Report, include_analysis: bool = True) -> dict:
                          "config_version": a.config_version, "device": a.device, "findings": a.findings,
                          "heatmaps": a.heatmaps, "boxes": a.boxes, "similar_cases": a.similar_cases,
                          "knowledge": a.knowledge, "generation_mode": a.generation_mode, "llm": a.llm_info,
+                         "inference_mode": a.inference_mode,
                          "timings_ms": a.timings_ms, "created_at": iso(a.created_at)}
     return d

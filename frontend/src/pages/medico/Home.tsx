@@ -1,6 +1,6 @@
-import { CalendarDays, CheckCircle2, ClipboardList, FileClock, ScanLine } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, FileClock, ScanLine, Siren } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Alert, Badge, Button, Card, Empty, PageHeader, Spinner, Stat, apptTone } from "../../components/ui";
+import { Alert, Badge, Button, Card, Empty, PageHeader, Spinner, Stat, UrgentBadge, apptTone, cx } from "../../components/ui";
 import { useAuth } from "../../lib/auth";
 import { APPT_LABEL, fmtDateTime, fmtLongDay, fmtTime } from "../../lib/format";
 import { useApi } from "../../lib/hooks";
@@ -8,8 +8,8 @@ import type { Appointment, Study } from "../../lib/types";
 
 interface Dash {
   citas_hoy: Appointment[]; estudios_pendientes: Study[];
-  informes_por_firmar: { id: number; study_id: number; paciente: string; created_at: string; pendientes: number; total: number }[];
-  resumen: { citas_hoy: number; pendientes: number; por_firmar: number; firmados_hoy: number };
+  informes_por_firmar: { id: number; study_id: number; paciente: string; created_at: string; pendientes: number; total: number; urgente?: boolean; hallazgos_urgentes?: string[] }[];
+  resumen: { citas_hoy: number; pendientes: number; por_firmar: number; firmados_hoy: number; urgentes?: number };
 }
 
 export default function DoctorHome() {
@@ -22,6 +22,12 @@ export default function DoctorHome() {
     <>
       <PageHeader title={`Buen día, ${user?.nombre.split(" ").slice(0, 2).join(" ")}`} subtitle={fmtLongDay()}
         actions={<Link to="/medico/analisis"><Button icon={<ScanLine className="h-4 w-4" />}>Nuevo análisis IA</Button></Link>} />
+      {!!data.resumen.urgentes && (
+        <div className="mb-4 flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+          <Siren className="h-5 w-5 shrink-0 text-red-600" />
+          <span><strong>{data.resumen.urgentes} {data.resumen.urgentes === 1 ? "estudio urgente" : "estudios urgentes"}</strong> según el triaje de IA (neumotórax, edema o derrame u otros configurados). Aparecen primero en la bandeja; la urgencia debe confirmarse clínicamente.</span>
+        </div>
+      )}
       <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Citas de hoy" value={data.resumen.citas_hoy} icon={<CalendarDays className="h-5 w-5" />} />
         <Stat label="Estudios pendientes" value={data.resumen.pendientes} icon={<ClipboardList className="h-5 w-5" />} tone="amber" />
@@ -51,8 +57,8 @@ export default function DoctorHome() {
             {data.estudios_pendientes.length === 0 ? <Empty title="Sin estudios pendientes" /> : (
               <ul className="divide-y divide-slate-100">
                 {data.estudios_pendientes.map((s) => (
-                  <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <div className="min-w-0"><p className="truncate text-sm font-medium">{s.paciente}</p><p className="truncate text-xs text-slate-500">{s.indicacion || s.modalidad} · {fmtDateTime(s.created_at)}</p></div>
+                  <li key={s.id} className={cx("flex items-center justify-between gap-3 px-4 py-3", s.urgente && "border-l-4 border-red-500 bg-red-50/60")}>
+                    <div className="min-w-0"><p className="flex items-center gap-1.5 truncate text-sm font-medium">{s.paciente}{s.urgente && <UrgentBadge findings={s.hallazgos_urgentes} />}</p><p className="truncate text-xs text-slate-500">{s.indicacion || s.modalidad} · {fmtDateTime(s.created_at)}</p></div>
                     <Link to={`/medico/analisis/${s.id}`}><Button size="sm" icon={<ScanLine className="h-3.5 w-3.5" />}>Analizar</Button></Link>
                   </li>
                 ))}
@@ -63,8 +69,8 @@ export default function DoctorHome() {
             {data.informes_por_firmar.length === 0 ? <Empty title="No hay borradores pendientes" /> : (
               <ul className="divide-y divide-slate-100">
                 {data.informes_por_firmar.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <div><p className="text-sm font-medium">{r.paciente}</p><p className="text-xs text-slate-500">{r.total - r.pendientes} de {r.total} oraciones revisadas</p></div>
+                  <li key={r.id} className={cx("flex items-center justify-between gap-3 px-4 py-3", r.urgente && "border-l-4 border-red-500 bg-red-50/60")}>
+                    <div><p className="flex items-center gap-1.5 text-sm font-medium">{r.paciente}{r.urgente && <UrgentBadge findings={r.hallazgos_urgentes} />}</p><p className="text-xs text-slate-500">{r.total - r.pendientes} de {r.total} oraciones revisadas</p></div>
                     <Link to={`/medico/analisis/${r.study_id}`}><Button size="sm" variant="secondary">Revisar</Button></Link>
                   </li>
                 ))}
