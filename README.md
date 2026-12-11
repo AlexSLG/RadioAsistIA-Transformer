@@ -267,7 +267,7 @@ make index          # (1) partición, índice RAG y embeddings en caché → dat
 make train-probe    # (2) linear probe A y B + pesos/umbrales del ensamble en validación (~2 min en CPU)
 make eval           # (3) comparativa en prueba → reports/metrics.md|json y figuras (~30–60 min en CPU por E2)
 make eval-quick     #     versión corta para comprobar que todo funciona
-docker compose run --rm --no-deps ai-service python scripts/heatmap_iou.py   # (4) IoU con cajas NIH (≤ 45 min)
+docker compose run --rm --no-deps ai-service python scripts/heatmap_iou.py   # (4) IoU con cajas NIH (~4 min, tope 45)
 make screenshots    # (5) capturas 1920×1080 → reports/screenshots/
 ```
 
@@ -366,7 +366,8 @@ make test          # PowerShell: .\scripts\radioasist.ps1 test
    marca URGENTE.
 4. **Mapas de calor:** Grad-CAM sobre el último bloque del ViT (objetivo: similitud con el prompt positivo menos el
    negativo), restringido a una máscara torácica, con la caja de la región de mayor masa. Validado contra cajas de
-   radiólogo de NIH ChestX-ray14 (`reports/heatmap_iou.md`).
+   radiólogo de NIH ChestX-ray14 leídas por rangos HTTP desde los ZIP de Hugging Face, sin descargar el dataset
+   (`scripts/heatmap_iou.py`, ~4 min en CPU): pointing game 39 % frente a 22 % del azar (`reports/heatmap_iou.md`).
 5. **RAG de conocimiento:** fragmentos de `ai-service/knowledge/*.md` embebidos con `multilingual-e5-small`.
 6. **Informe:** el LLM recibe los hallazgos detectados, oraciones guía, conocimiento, casos similares y **dos ejemplos
    few-shot** construidos con la redacción sugerida de la base de conocimiento; debe devolver JSON con esquema. Se
@@ -411,7 +412,11 @@ make test          # PowerShell: .\scripts\radioasist.ps1 test
   de entrenamiento y 3 de prueba, edema 68 y 9: sus métricas tienen intervalos de confianza muy amplios y su detección
   no es fiable. El triaje URGENTE es una ayuda de priorización, **no** un sistema de alerta clínica.
 - **Un solo hospital (EE. UU.)** y separación por estudio, no por paciente (Open-I no publica el identificador).
-- **Mapas de calor aproximados:** explican el modelo, no segmentan la lesión; la IoU con cajas de radiólogo es baja.
+- **Mapas de calor aproximados:** explican el modelo, no segmentan la lesión. Con 150 cajas de radiólogo de NIH
+  ChestX-ray14, Grad-CAM pone su máximo dentro de la caja en el **39 %** de los casos (caja centrada al azar: 22 %;
+  cardiomegalia 76 %, consolidación 68 %), pero su IoU media (0,12) no supera a esa línea base y en **neumotórax** casi
+  nunca acierta (4 %). La similitud de parches rinde peor (10 %), por eso la interfaz usa Grad-CAM. Ver
+  [`reports/heatmap_iou.md`](reports/heatmap_iou.md).
 - **LLM pequeño en CPU:** qwen2.5:1.5b produce oraciones que la validación reemplaza por plantillas; la interfaz lo
   indica. Los informes de referencia y las métricas de texto están en inglés.
 - **Sesgo por edad no medible:** la edad está anonimizada en Open-I; el sexo se infiere del texto y falta en muchos

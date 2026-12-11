@@ -1,0 +1,2685 @@
+{
+ "dataset": "NIH ChestX-ray14 · BBox_List_2017 (alkzar90/NIH-Chest-X-ray-dataset)",
+ "estado": "completo",
+ "motivo": null,
+ "n_cajas": 150,
+ "n_imagenes": 148,
+ "por_clase_max": 25,
+ "metodo_caja": "mayor componente del mapa ≥ 0.55 × máximo (igual que la interfaz)",
+ "resumen": {
+  "gradcam": {
+   "atelectasia": {
+    "n": 25,
+    "iou_media": 0.1472,
+    "iou_mediana": 0.0,
+    "iou_mayor_0_1": 0.36,
+    "iou_mayor_0_3": 0.28,
+    "pointing_game": 0.24
+   },
+   "cardiomegalia": {
+    "n": 25,
+    "iou_media": 0.139,
+    "iou_mediana": 0.1229,
+    "iou_mayor_0_1": 0.6,
+    "iou_mayor_0_3": 0.04,
+    "pointing_game": 0.76
+   },
+   "consolidacion_neumonia": {
+    "n": 25,
+    "iou_media": 0.2067,
+    "iou_mediana": 0.1817,
+    "iou_mayor_0_1": 0.52,
+    "iou_mayor_0_3": 0.28,
+    "pointing_game": 0.68
+   },
+   "derrame_pleural": {
+    "n": 25,
+    "iou_media": 0.1167,
+    "iou_mediana": 0.0589,
+    "iou_mayor_0_1": 0.44,
+    "iou_mayor_0_3": 0.12,
+    "pointing_game": 0.36
+   },
+   "neumotorax": {
+    "n": 25,
+    "iou_media": 0.0195,
+    "iou_mediana": 0.0,
+    "iou_mayor_0_1": 0.08,
+    "iou_mayor_0_3": 0.0,
+    "pointing_game": 0.04
+   },
+   "nodulo_masa": {
+    "n": 25,
+    "iou_media": 0.1129,
+    "iou_mediana": 0.0,
+    "iou_mayor_0_1": 0.24,
+    "iou_mayor_0_3": 0.2,
+    "pointing_game": 0.24
+   },
+   "_global": {
+    "n": 150,
+    "iou_media": 0.1237,
+    "iou_mediana": 0.0281,
+    "iou_mayor_0_1": 0.3733,
+    "iou_mayor_0_3": 0.1533,
+    "pointing_game": 0.3867
+   }
+  },
+  "patch_sim": {
+   "atelectasia": {
+    "n": 25,
+    "iou_media": 0.03,
+    "iou_mediana": 0.0,
+    "iou_mayor_0_1": 0.12,
+    "iou_mayor_0_3": 0.04,
+    "pointing_game": 0.04
+   },
+   "cardiomegalia": {
+    "n": 25,
+    "iou_media": 0.1308,
+    "iou_mediana": 0.0648,
+    "iou_mayor_0_1": 0.44,
+    "iou_mayor_0_3": 0.2,
+    "pointing_game": 0.32
+   },
+   "consolidacion_neumonia": {
+    "n": 25,
+    "iou_media": 0.0596,
+    "iou_mediana": 0.0,
+    "iou_mayor_0_1": 0.12,
+    "iou_mayor_0_3": 0.04,
+    "pointing_game": 0.16
+   },
+   "derrame_pleural": {
+    "n": 25,
+    "iou_media": 0.0077,
+    "iou_mediana": 0.0,
+    "iou_mayor_0_1": 0.04,
+    "iou_mayor_0_3": 0.0,
+    "pointing_game": 0.0
+   },
+   "neumotorax": {
+    "n": 25,
+    "iou_media": 0.0358,
+    "iou_mediana": 0.0,
+    "iou_mayor_0_1": 0.16,
+    "iou_mayor_0_3": 0.0,
+    "pointing_game": 0.08
+   },
+   "nodulo_masa": {
+    "n": 25,
+    "iou_media": 0.0082,
+    "iou_mediana": 0.0013,
+    "iou_mayor_0_1": 0.0,
+    "iou_mayor_0_3": 0.0,
+    "pointing_game": 0.0
+   },
+   "_global": {
+    "n": 150,
+    "iou_media": 0.0454,
+    "iou_mediana": 0.0,
+    "iou_mayor_0_1": 0.1467,
+    "iou_mayor_0_3": 0.0467,
+    "pointing_game": 0.1
+   }
+  },
+  "caja_centrada_azar": {
+   "n": 150,
+   "iou_media": 0.1284,
+   "pointing_game": 0.22
+  }
+ },
+ "detalle": [
+  {
+   "image": "00000149_006.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.5895,
+    0.4495,
+    0.8332,
+    0.5374
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0428,
+   "hit_center": false
+  },
+  {
+   "image": "00000830_000.png",
+   "nih": "Mass",
+   "key": "nodulo_masa",
+   "gt": [
+    0.3026,
+    0.3894,
+    0.3968,
+    0.5069
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0408,
+   "hit_patch_sim": false,
+   "iou_center": 0.0221,
+   "hit_center": false
+  },
+  {
+   "image": "00000865_006.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.8194,
+    0.6094,
+    0.8957,
+    0.6486
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0027,
+   "hit_center": false
+  },
+  {
+   "image": "00001075_024.png",
+   "nih": "Mass",
+   "key": "nodulo_masa",
+   "gt": [
+    0.2836,
+    0.3185,
+    0.4339,
+    0.5122
+   ],
+   "iou_gradcam": 0.2578,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0785,
+   "hit_patch_sim": false,
+   "iou_center": 0.0582,
+   "hit_center": false
+  },
+  {
+   "image": "00001170_046.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.6202,
+    0.3742,
+    0.8596,
+    0.5639
+   ],
+   "iou_gradcam": 0.4965,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0883,
+   "hit_center": false
+  },
+  {
+   "image": "00001373_039.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.254,
+    0.4889,
+    0.8042,
+    0.9683
+   ],
+   "iou_gradcam": 0.0942,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.3603,
+   "hit_patch_sim": false,
+   "iou_center": 0.3563,
+   "hit_center": true
+  },
+  {
+   "image": "00001946_029.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.2828,
+    0.387,
+    0.3539,
+    0.5381
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0862,
+   "hit_patch_sim": false,
+   "iou_center": 0.0215,
+   "hit_center": false
+  },
+  {
+   "image": "00002106_000.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.6228,
+    0.4181,
+    0.7494,
+    0.5692
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0951,
+   "hit_patch_sim": false,
+   "iou_center": 0.0383,
+   "hit_center": false
+  },
+  {
+   "image": "00002176_007.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.2529,
+    0.1841,
+    0.3577,
+    0.2974
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0237,
+   "hit_center": false
+  },
+  {
+   "image": "00002350_001.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.709,
+    0.4698,
+    0.854,
+    0.5566
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0251,
+   "hit_center": false
+  },
+  {
+   "image": "00002395_007.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.2261,
+    0.4381,
+    0.2994,
+    0.5925
+   ],
+   "iou_gradcam": 0.1047,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0278,
+   "hit_patch_sim": false,
+   "iou_center": 0.0226,
+   "hit_center": false
+  },
+  {
+   "image": "00002435_005.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3543,
+    0.469,
+    0.7463,
+    0.7603
+   ],
+   "iou_gradcam": 0.2662,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.2804,
+   "hit_patch_sim": false,
+   "iou_center": 0.2283,
+   "hit_center": true
+  },
+  {
+   "image": "00003028_006.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.2466,
+    0.5132,
+    0.4635,
+    0.873
+   ],
+   "iou_gradcam": 0.3448,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0281,
+   "hit_patch_sim": false,
+   "iou_center": 0.1464,
+   "hit_center": false
+  },
+  {
+   "image": "00003400_003.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.5939,
+    0.0559,
+    0.8294,
+    0.2792
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.1607,
+   "hit_patch_sim": false,
+   "iou_center": 0.06,
+   "hit_center": false
+  },
+  {
+   "image": "00003948_001.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.2751,
+    0.2984,
+    0.3757,
+    0.4233
+   ],
+   "iou_gradcam": 0.3035,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0251,
+   "hit_center": false
+  },
+  {
+   "image": "00004296_000.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.7143,
+    0.7354,
+    0.8307,
+    0.8265
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0212,
+   "hit_center": false
+  },
+  {
+   "image": "00004342_020.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.309,
+    0.3778,
+    0.7725,
+    0.7989
+   ],
+   "iou_gradcam": 0.0472,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0304,
+   "hit_patch_sim": false,
+   "iou_center": 0.3903,
+   "hit_center": true
+  },
+  {
+   "image": "00004344_014.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3217,
+    0.3048,
+    0.7778,
+    0.745
+   ],
+   "iou_gradcam": 0.6525,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.2572,
+   "hit_patch_sim": false,
+   "iou_center": 0.4014,
+   "hit_center": true
+  },
+  {
+   "image": "00004893_085.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3767,
+    0.3354,
+    0.8296,
+    0.7153
+   ],
+   "iou_gradcam": 0.1213,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.1208,
+   "hit_patch_sim": true,
+   "iou_center": 0.344,
+   "hit_center": true
+  },
+  {
+   "image": "00005353_000.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.1111,
+    0.1958,
+    0.3333,
+    0.5683
+   ],
+   "iou_gradcam": 0.6004,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1357,
+   "hit_center": false
+  },
+  {
+   "image": "00005532_016.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3183,
+    0.4076,
+    0.7219,
+    0.7402
+   ],
+   "iou_gradcam": 0.0854,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0217,
+   "hit_patch_sim": false,
+   "iou_center": 0.2684,
+   "hit_center": true
+  },
+  {
+   "image": "00005567_025.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.5947,
+    0.5492,
+    0.7397,
+    0.7354
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0675,
+   "hit_patch_sim": true,
+   "iou_center": 0.054,
+   "hit_center": false
+  },
+  {
+   "image": "00005827_000.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3841,
+    0.3005,
+    0.8254,
+    0.7608
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0071,
+   "hit_patch_sim": true,
+   "iou_center": 0.4061,
+   "hit_center": true
+  },
+  {
+   "image": "00006621_004.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.3003,
+    0.3922,
+    0.5101,
+    0.602
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.1301,
+   "hit_patch_sim": false,
+   "iou_center": 0.088,
+   "hit_center": true
+  },
+  {
+   "image": "00006736_000.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.7524,
+    0.4614,
+    0.7968,
+    0.5069
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.005,
+   "hit_patch_sim": false,
+   "iou_center": 0.004,
+   "hit_center": false
+  },
+  {
+   "image": "00006912_007.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3226,
+    0.3832,
+    0.7526,
+    0.7021
+   ],
+   "iou_gradcam": 0.1841,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.2742,
+   "hit_center": true
+  },
+  {
+   "image": "00007034_016.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.7492,
+    0.564,
+    0.837,
+    0.7354
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0301,
+   "hit_center": false
+  },
+  {
+   "image": "00007557_026.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.1287,
+    0.6899,
+    0.3448,
+    0.8107
+   ],
+   "iou_gradcam": 0.4299,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0477,
+   "hit_center": false
+  },
+  {
+   "image": "00007728_013.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.1261,
+    0.4392,
+    0.3539,
+    0.7425
+   ],
+   "iou_gradcam": 0.0292,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1243,
+   "hit_center": false
+  },
+  {
+   "image": "00007735_040.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3905,
+    0.4667,
+    0.9196,
+    0.9037
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.3245,
+   "hit_center": true
+  },
+  {
+   "image": "00008291_009.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.0739,
+    0.1825,
+    0.7783,
+    0.827
+   ],
+   "iou_gradcam": 0.1917,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.2511,
+   "hit_patch_sim": true,
+   "iou_center": 0.7447,
+   "hit_center": true
+  },
+  {
+   "image": "00008365_000.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.33,
+    0.4976,
+    0.7378,
+    0.8917
+   ],
+   "iou_gradcam": 0.2366,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.2815,
+   "hit_center": true
+  },
+  {
+   "image": "00008386_000.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.6952,
+    0.3492,
+    0.7524,
+    0.3958
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0056,
+   "hit_patch_sim": false,
+   "iou_center": 0.0053,
+   "hit_center": false
+  },
+  {
+   "image": "00008814_010.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.1909,
+    0.3981,
+    0.8443,
+    0.4614
+   ],
+   "iou_gradcam": 0.1461,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0827,
+   "hit_center": false
+  },
+  {
+   "image": "00008841_025.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.5706,
+    0.0792,
+    0.7583,
+    0.1636
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0832,
+   "hit_patch_sim": false,
+   "iou_center": 0.0063,
+   "hit_center": false
+  },
+  {
+   "image": "00008841_044.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.1439,
+    0.0466,
+    0.4603,
+    0.2085
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.1365,
+   "hit_patch_sim": false,
+   "iou_center": 0.0366,
+   "hit_center": false
+  },
+  {
+   "image": "00009507_004.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.2074,
+    0.6032,
+    0.4614,
+    0.7683
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0838,
+   "hit_center": false
+  },
+  {
+   "image": "00009683_005.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.0317,
+    0.3513,
+    0.2995,
+    0.6455
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0843,
+   "hit_center": false
+  },
+  {
+   "image": "00009705_000.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3302,
+    0.3016,
+    0.8603,
+    0.6635
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.3769,
+   "hit_center": true
+  },
+  {
+   "image": "00009889_018.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.1217,
+    0.7414,
+    0.155,
+    0.7803
+   ],
+   "iou_gradcam": 0.0772,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0007,
+   "hit_center": false
+  },
+  {
+   "image": "00010071_008.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.1983,
+    0.6659,
+    0.2683,
+    0.8436
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0249,
+   "hit_center": false
+  },
+  {
+   "image": "00010277_000.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.8428,
+    0.677,
+    0.9139,
+    0.787
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0023,
+   "hit_center": false
+  },
+  {
+   "image": "00010767_008.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.1983,
+    0.187,
+    0.3594,
+    0.3259
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0447,
+   "hit_center": false
+  },
+  {
+   "image": "00010815_006.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.3043,
+    0.2346,
+    0.4543,
+    0.4735
+   ],
+   "iou_gradcam": 0.4319,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0716,
+   "hit_center": false
+  },
+  {
+   "image": "00010828_023.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.5617,
+    0.3859,
+    0.8194,
+    0.7259
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1752,
+   "hit_center": false
+  },
+  {
+   "image": "00011269_019.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.7164,
+    0.4085,
+    0.9291,
+    0.5937
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0494,
+   "hit_center": false
+  },
+  {
+   "image": "00011514_015.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.5394,
+    0.4481,
+    0.7317,
+    0.6203
+   ],
+   "iou_gradcam": 0.629,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0964,
+   "hit_patch_sim": false,
+   "iou_center": 0.0662,
+   "hit_center": false
+  },
+  {
+   "image": "00011831_010.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.2296,
+    0.0804,
+    0.4646,
+    0.2487
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": true,
+   "iou_center": 0.0466,
+   "hit_center": false
+  },
+  {
+   "image": "00011925_076.png",
+   "nih": "Mass",
+   "key": "nodulo_masa",
+   "gt": [
+    0.1206,
+    0.1037,
+    0.4095,
+    0.4698
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1634,
+   "hit_center": false
+  },
+  {
+   "image": "00012021_081.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.645,
+    0.1859,
+    0.8328,
+    0.627
+   ],
+   "iou_gradcam": 0.2702,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1656,
+   "hit_center": false
+  },
+  {
+   "image": "00012045_005.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.5772,
+    0.3792,
+    0.8161,
+    0.6448
+   ],
+   "iou_gradcam": 0.2105,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.1035,
+   "hit_patch_sim": false,
+   "iou_center": 0.1268,
+   "hit_center": false
+  },
+  {
+   "image": "00012299_002.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.1909,
+    0.5624,
+    0.8343,
+    0.6402
+   ],
+   "iou_gradcam": 0.1517,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.2489,
+   "hit_patch_sim": true,
+   "iou_center": 0.1,
+   "hit_center": false
+  },
+  {
+   "image": "00012515_002.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.2823,
+    0.6232,
+    0.3639,
+    0.6783
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.009,
+   "hit_center": false
+  },
+  {
+   "image": "00012741_004.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.4317,
+    0.4245,
+    0.8681,
+    0.8228
+   ],
+   "iou_gradcam": 0.1576,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.1103,
+   "hit_patch_sim": true,
+   "iou_center": 0.3322,
+   "hit_center": true
+  },
+  {
+   "image": "00012834_008.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.109,
+    0.4032,
+    0.3026,
+    0.4741
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.022,
+   "hit_center": false
+  },
+  {
+   "image": "00012834_008.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.0053,
+    0.3513,
+    0.273,
+    0.763
+   ],
+   "iou_gradcam": 0.2087,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0934,
+   "hit_center": false
+  },
+  {
+   "image": "00012834_034.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.7513,
+    0.2212,
+    0.9524,
+    0.5704
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0668,
+   "hit_center": false
+  },
+  {
+   "image": "00012892_010.png",
+   "nih": "Mass",
+   "key": "nodulo_masa",
+   "gt": [
+    0.3661,
+    0.2201,
+    0.4688,
+    0.3513
+   ],
+   "iou_gradcam": 0.7644,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0269,
+   "hit_center": false
+  },
+  {
+   "image": "00013111_069.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.4635,
+    0.3937,
+    0.6042,
+    0.6466
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0712,
+   "hit_center": true
+  },
+  {
+   "image": "00013209_018.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.1861,
+    0.1203,
+    0.465,
+    0.3492
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1115,
+   "hit_center": false
+  },
+  {
+   "image": "00013461_011.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.1539,
+    0.1225,
+    0.8483,
+    0.9248
+   ],
+   "iou_gradcam": 0.0863,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.8049,
+   "hit_patch_sim": false,
+   "iou_center": 0.8675,
+   "hit_center": true
+  },
+  {
+   "image": "00013508_001.png",
+   "nih": "Mass",
+   "key": "nodulo_masa",
+   "gt": [
+    0.2794,
+    0.5048,
+    0.3672,
+    0.5958
+   ],
+   "iou_gradcam": 0.5197,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.016,
+   "hit_center": false
+  },
+  {
+   "image": "00013807_009.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.3083,
+    0.1192,
+    0.4272,
+    0.1614
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0035,
+   "hit_center": false
+  },
+  {
+   "image": "00013951_001.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.2942,
+    0.2603,
+    0.3556,
+    0.309
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0072,
+   "hit_patch_sim": false,
+   "iou_center": 0.006,
+   "hit_center": false
+  },
+  {
+   "image": "00014022_054.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.6032,
+    0.7122,
+    0.7767,
+    0.9598
+   ],
+   "iou_gradcam": 0.3689,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0473,
+   "hit_center": false
+  },
+  {
+   "image": "00014125_042.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.2472,
+    0.287,
+    0.7906,
+    0.7114
+   ],
+   "iou_gradcam": 0.0959,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.4611,
+   "hit_center": true
+  },
+  {
+   "image": "00014223_009.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.2201,
+    0.3788,
+    0.6921,
+    0.6593
+   ],
+   "iou_gradcam": 0.1526,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.2132,
+   "hit_patch_sim": false,
+   "iou_center": 0.2646,
+   "hit_center": true
+  },
+  {
+   "image": "00015090_006.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.6239,
+    0.5581,
+    0.8161,
+    0.7314
+   ],
+   "iou_gradcam": 0.3911,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0666,
+   "hit_center": false
+  },
+  {
+   "image": "00015304_001.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.2836,
+    0.327,
+    0.8857,
+    0.8095
+   ],
+   "iou_gradcam": 0.0683,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0718,
+   "hit_patch_sim": true,
+   "iou_center": 0.5334,
+   "hit_center": true
+  },
+  {
+   "image": "00015605_051.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.2063,
+    0.5259,
+    0.3503,
+    0.6847
+   ],
+   "iou_gradcam": 0.3122,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0326,
+   "hit_patch_sim": false,
+   "iou_center": 0.0457,
+   "hit_center": false
+  },
+  {
+   "image": "00016705_006.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.6806,
+    0.3103,
+    0.7694,
+    0.5403
+   ],
+   "iou_gradcam": 0.2636,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0409,
+   "hit_center": false
+  },
+  {
+   "image": "00016837_002.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.1372,
+    0.6881,
+    0.3894,
+    0.7492
+   ],
+   "iou_gradcam": 0.1446,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0297,
+   "hit_center": false
+  },
+  {
+   "image": "00016972_019.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.5026,
+    0.62,
+    0.794,
+    0.8435
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1302,
+   "hit_center": false
+  },
+  {
+   "image": "00016987_019.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.2582,
+    0.5937,
+    0.363,
+    0.6688
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.3353,
+   "hit_patch_sim": false,
+   "iou_center": 0.0157,
+   "hit_center": false
+  },
+  {
+   "image": "00017124_004.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.7735,
+    0.5566,
+    0.9344,
+    0.9873
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0436,
+   "hit_center": false
+  },
+  {
+   "image": "00017214_015.png",
+   "nih": "Mass",
+   "key": "nodulo_masa",
+   "gt": [
+    0.5994,
+    0.3414,
+    0.6772,
+    0.4814
+   ],
+   "iou_gradcam": 0.313,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0218,
+   "hit_center": false
+  },
+  {
+   "image": "00017346_000.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.8529,
+    0.6011,
+    0.8804,
+    0.6339
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0013,
+   "hit_patch_sim": false,
+   "iou_center": 0.0,
+   "hit_center": false
+  },
+  {
+   "image": "00017714_006.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.7937,
+    0.4963,
+    0.9143,
+    0.8169
+   ],
+   "iou_gradcam": 0.082,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.037,
+   "hit_center": false
+  },
+  {
+   "image": "00017972_026.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.6483,
+    0.2414,
+    0.7372,
+    0.4414
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0569,
+   "hit_patch_sim": false,
+   "iou_center": 0.0355,
+   "hit_center": false
+  },
+  {
+   "image": "00018063_000.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.2762,
+    0.3788,
+    0.4571,
+    0.5481
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0613,
+   "hit_center": false
+  },
+  {
+   "image": "00018187_029.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3344,
+    0.4116,
+    0.8349,
+    0.8614
+   ],
+   "iou_gradcam": 0.1974,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.1813,
+   "hit_patch_sim": true,
+   "iou_center": 0.4389,
+   "hit_center": true
+  },
+  {
+   "image": "00018360_035.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.7005,
+    0.5111,
+    0.9164,
+    0.7958
+   ],
+   "iou_gradcam": 0.0589,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0841,
+   "hit_center": false
+  },
+  {
+   "image": "00018366_000.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.1862,
+    0.5937,
+    0.2487,
+    0.6614
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0042,
+   "hit_patch_sim": false,
+   "iou_center": 0.0085,
+   "hit_center": false
+  },
+  {
+   "image": "00018393_000.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.5994,
+    0.4559,
+    0.7561,
+    0.6525
+   ],
+   "iou_gradcam": 0.2314,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0616,
+   "hit_center": false
+  },
+  {
+   "image": "00018984_000.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.8063,
+    0.3026,
+    0.8772,
+    0.4159
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0106,
+   "hit_center": false
+  },
+  {
+   "image": "00019018_007.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3575,
+    0.5088,
+    0.7908,
+    0.7704
+   ],
+   "iou_gradcam": 0.0254,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0237,
+   "hit_patch_sim": false,
+   "iou_center": 0.2267,
+   "hit_center": false
+  },
+  {
+   "image": "00019124_006.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.5153,
+    0.0624,
+    0.8529,
+    0.3513
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1309,
+   "hit_center": false
+  },
+  {
+   "image": "00019399_010.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.7651,
+    0.5884,
+    0.8952,
+    0.8317
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0422,
+   "hit_center": false
+  },
+  {
+   "image": "00019426_000.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.438,
+    0.4309,
+    0.8247,
+    0.6968
+   ],
+   "iou_gradcam": 0.1314,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.2056,
+   "hit_center": true
+  },
+  {
+   "image": "00019863_010.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.163,
+    0.4921,
+    0.3989,
+    0.6783
+   ],
+   "iou_gradcam": 0.3297,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0879,
+   "hit_center": false
+  },
+  {
+   "image": "00019917_004.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.5987,
+    0.7592,
+    0.8409,
+    0.8048
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0221,
+   "hit_center": false
+  },
+  {
+   "image": "00020065_008.png",
+   "nih": "Mass",
+   "key": "nodulo_masa",
+   "gt": [
+    0.7994,
+    0.3092,
+    0.885,
+    0.447
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.019,
+   "hit_patch_sim": false,
+   "iou_center": 0.0148,
+   "hit_center": false
+  },
+  {
+   "image": "00020113_017.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.2124,
+    0.5035,
+    0.8766,
+    0.6666
+   ],
+   "iou_gradcam": 0.0963,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.2076,
+   "hit_center": false
+  },
+  {
+   "image": "00020274_021.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.1556,
+    0.4275,
+    0.254,
+    0.4942
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0086,
+   "hit_patch_sim": false,
+   "iou_center": 0.0131,
+   "hit_center": false
+  },
+  {
+   "image": "00020349_006.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.4518,
+    0.3038,
+    0.7251,
+    0.5919
+   ],
+   "iou_gradcam": 0.0469,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1575,
+   "hit_center": true
+  },
+  {
+   "image": "00020408_037.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.1859,
+    0.6179,
+    0.4084,
+    0.7747
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0697,
+   "hit_center": false
+  },
+  {
+   "image": "00020810_003.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.1556,
+    0.6984,
+    0.4085,
+    0.8095
+   ],
+   "iou_gradcam": 0.4534,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0562,
+   "hit_center": false
+  },
+  {
+   "image": "00021181_002.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.1472,
+    0.3814,
+    0.4261,
+    0.5836
+   ],
+   "iou_gradcam": 0.2784,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0623,
+   "hit_patch_sim": false,
+   "iou_center": 0.1128,
+   "hit_center": false
+  },
+  {
+   "image": "00021201_010.png",
+   "nih": "Mass",
+   "key": "nodulo_masa",
+   "gt": [
+    0.6983,
+    0.187,
+    0.8506,
+    0.497
+   ],
+   "iou_gradcam": 0.5536,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0944,
+   "hit_center": false
+  },
+  {
+   "image": "00021409_001.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3056,
+    0.3366,
+    0.7865,
+    0.7148
+   ],
+   "iou_gradcam": 0.1822,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.3238,
+   "hit_patch_sim": false,
+   "iou_center": 0.3637,
+   "hit_center": true
+  },
+  {
+   "image": "00021420_014.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.7693,
+    0.2656,
+    0.8381,
+    0.3407
+   ],
+   "iou_gradcam": 0.027,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0103,
+   "hit_center": false
+  },
+  {
+   "image": "00021700_010.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.5735,
+    0.0815,
+    0.7704,
+    0.2434
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0372,
+   "hit_center": false
+  },
+  {
+   "image": "00021711_014.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.5372,
+    0.6525,
+    0.8817,
+    0.7725
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0754,
+   "hit_center": false
+  },
+  {
+   "image": "00021772_011.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.0961,
+    0.147,
+    0.8261,
+    0.7148
+   ],
+   "iou_gradcam": 0.078,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0616,
+   "hit_patch_sim": true,
+   "iou_center": 0.73,
+   "hit_center": true
+  },
+  {
+   "image": "00021782_028.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.1302,
+    0.0974,
+    0.3471,
+    0.5291
+   ],
+   "iou_gradcam": 0.0425,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": true,
+   "iou_center": 0.1486,
+   "hit_center": false
+  },
+  {
+   "image": "00022215_012.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.6138,
+    0.3503,
+    0.7968,
+    0.5778
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0833,
+   "hit_center": false
+  },
+  {
+   "image": "00022572_063.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.0688,
+    0.5058,
+    0.345,
+    0.818
+   ],
+   "iou_gradcam": 0.2746,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1182,
+   "hit_center": false
+  },
+  {
+   "image": "00023078_003.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.0928,
+    0.6459,
+    0.2206,
+    0.7559
+   ],
+   "iou_gradcam": 0.2408,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0161,
+   "hit_center": false
+  },
+  {
+   "image": "00023283_005.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.5361,
+    0.4748,
+    0.7494,
+    0.6948
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0014,
+   "hit_patch_sim": false,
+   "iou_center": 0.0938,
+   "hit_center": false
+  },
+  {
+   "image": "00025252_040.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.5862,
+    0.1989,
+    0.8423,
+    0.6063
+   ],
+   "iou_gradcam": 0.2099,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.2086,
+   "hit_center": false
+  },
+  {
+   "image": "00025368_033.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.7418,
+    0.273,
+    0.9354,
+    0.4624
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0411,
+   "hit_center": false
+  },
+  {
+   "image": "00025521_003.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.0709,
+    0.5079,
+    0.1757,
+    0.7619
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0143,
+   "hit_center": false
+  },
+  {
+   "image": "00025707_015.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.6952,
+    0.5249,
+    0.7852,
+    0.6042
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0071,
+   "hit_patch_sim": false,
+   "iou_center": 0.0143,
+   "hit_center": false
+  },
+  {
+   "image": "00025769_001.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.6854,
+    0.5591,
+    0.7865,
+    0.6213
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0094,
+   "hit_patch_sim": false,
+   "iou_center": 0.0126,
+   "hit_center": false
+  },
+  {
+   "image": "00026196_001.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.3083,
+    0.5703,
+    0.445,
+    0.7292
+   ],
+   "iou_gradcam": 0.7858,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0434,
+   "hit_center": false
+  },
+  {
+   "image": "00026196_001.png",
+   "nih": "Mass",
+   "key": "nodulo_masa",
+   "gt": [
+    0.3839,
+    0.4792,
+    0.465,
+    0.5581
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0167,
+   "hit_patch_sim": false,
+   "iou_center": 0.0128,
+   "hit_center": false
+  },
+  {
+   "image": "00026221_001.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.1344,
+    0.1471,
+    0.4466,
+    0.6413
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.161,
+   "hit_patch_sim": false,
+   "iou_center": 0.2931,
+   "hit_center": false
+  },
+  {
+   "image": "00026338_003.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3438,
+    0.3377,
+    0.7728,
+    0.6449
+   ],
+   "iou_gradcam": 0.175,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0206,
+   "hit_patch_sim": true,
+   "iou_center": 0.2635,
+   "hit_center": true
+  },
+  {
+   "image": "00026769_010.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.7735,
+    0.4074,
+    0.8275,
+    0.4593
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0078,
+   "hit_patch_sim": false,
+   "iou_center": 0.0056,
+   "hit_center": false
+  },
+  {
+   "image": "00026889_000.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.2315,
+    0.3631,
+    0.8109,
+    0.8059
+   ],
+   "iou_gradcam": 0.0531,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.3619,
+   "hit_patch_sim": false,
+   "iou_center": 0.513,
+   "hit_center": true
+  },
+  {
+   "image": "00027093_002.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.2783,
+    0.2783,
+    0.4614,
+    0.6265
+   ],
+   "iou_gradcam": 0.0693,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1274,
+   "hit_center": false
+  },
+  {
+   "image": "00027278_007.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.1503,
+    0.0466,
+    0.454,
+    0.3175
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0979,
+   "hit_center": false
+  },
+  {
+   "image": "00027479_013.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.755,
+    0.5525,
+    0.9361,
+    0.6192
+   ],
+   "iou_gradcam": 0.2125,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.013,
+   "hit_center": false
+  },
+  {
+   "image": "00027652_003.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.0741,
+    0.1979,
+    0.2159,
+    0.7005
+   ],
+   "iou_gradcam": 0.128,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0651,
+   "hit_center": false
+  },
+  {
+   "image": "00027797_000.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.42,
+    0.3986,
+    0.9031,
+    0.7132
+   ],
+   "iou_gradcam": 0.098,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.2645,
+   "hit_center": true
+  },
+  {
+   "image": "00027937_004.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.163,
+    0.5153,
+    0.2698,
+    0.6148
+   ],
+   "iou_gradcam": 0.0824,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0213,
+   "hit_center": false
+  },
+  {
+   "image": "00028265_007.png",
+   "nih": "Mass",
+   "key": "nodulo_masa",
+   "gt": [
+    0.7806,
+    0.5925,
+    0.8639,
+    0.6903
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0143,
+   "hit_center": false
+  },
+  {
+   "image": "00028383_002.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.7617,
+    0.7536,
+    0.8461,
+    0.8092
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0094,
+   "hit_center": false
+  },
+  {
+   "image": "00028452_001.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.6149,
+    0.4007,
+    0.8649,
+    0.5459
+   ],
+   "iou_gradcam": 0.6905,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.069,
+   "hit_center": false
+  },
+  {
+   "image": "00028607_000.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3947,
+    0.2952,
+    0.8804,
+    0.728
+   ],
+   "iou_gradcam": 0.1074,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0648,
+   "hit_patch_sim": true,
+   "iou_center": 0.3881,
+   "hit_center": true
+  },
+  {
+   "image": "00028628_008.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.5926,
+    0.0963,
+    0.7989,
+    0.4116
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1072,
+   "hit_center": false
+  },
+  {
+   "image": "00028628_015.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.165,
+    0.1503,
+    0.3339,
+    0.5503
+   ],
+   "iou_gradcam": 0.3149,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.1012,
+   "hit_patch_sim": false,
+   "iou_center": 0.1351,
+   "hit_center": false
+  },
+  {
+   "image": "00028628_020.png",
+   "nih": "Mass",
+   "key": "nodulo_masa",
+   "gt": [
+    0.6116,
+    0.3312,
+    0.7132,
+    0.4138
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0168,
+   "hit_center": false
+  },
+  {
+   "image": "00028640_008.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.746,
+    0.5312,
+    0.8762,
+    0.7915
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0553,
+   "hit_center": false
+  },
+  {
+   "image": "00028873_004.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3141,
+    0.3133,
+    0.7431,
+    0.6406
+   ],
+   "iou_gradcam": 0.1483,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0156,
+   "hit_patch_sim": false,
+   "iou_center": 0.2808,
+   "hit_center": true
+  },
+  {
+   "image": "00028924_009.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.7132,
+    0.2201,
+    0.8349,
+    0.4741
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0618,
+   "hit_center": false
+  },
+  {
+   "image": "00029469_009.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.4582,
+    0.455,
+    0.8243,
+    0.8201
+   ],
+   "iou_gradcam": 0.1817,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": true,
+   "iou_center": 0.2673,
+   "hit_center": true
+  },
+  {
+   "image": "00029502_006.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.145,
+    0.4423,
+    0.3958,
+    0.8265
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1913,
+   "hit_center": false
+  },
+  {
+   "image": "00029579_005.png",
+   "nih": "Mass",
+   "key": "nodulo_masa",
+   "gt": [
+    0.595,
+    0.1848,
+    0.6672,
+    0.2548
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0101,
+   "hit_center": false
+  },
+  {
+   "image": "00029588_004.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.0402,
+    0.1937,
+    0.2995,
+    0.746
+   ],
+   "iou_gradcam": 0.1878,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.1513,
+   "hit_center": false
+  },
+  {
+   "image": "00029631_006.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.1164,
+    0.4974,
+    0.2836,
+    0.6
+   ],
+   "iou_gradcam": 0.4179,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.028,
+   "hit_center": false
+  },
+  {
+   "image": "00029817_009.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.2166,
+    0.3096,
+    0.3681,
+    0.5215
+   ],
+   "iou_gradcam": 0.3184,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0642,
+   "hit_center": false
+  },
+  {
+   "image": "00029861_013.png",
+   "nih": "Pneumonia",
+   "key": "consolidacion_neumonia",
+   "gt": [
+    0.1972,
+    0.157,
+    0.7872,
+    0.6748
+   ],
+   "iou_gradcam": 0.0898,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0441,
+   "hit_patch_sim": false,
+   "iou_center": 0.6108,
+   "hit_center": true
+  },
+  {
+   "image": "00029906_000.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3226,
+    0.4383,
+    0.7452,
+    0.7466
+   ],
+   "iou_gradcam": 0.1229,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.426,
+   "hit_patch_sim": false,
+   "iou_center": 0.2605,
+   "hit_center": true
+  },
+  {
+   "image": "00029909_003.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.1639,
+    0.1648,
+    0.3917,
+    0.2525
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.04,
+   "hit_center": false
+  },
+  {
+   "image": "00030206_013.png",
+   "nih": "Cardiomegaly",
+   "key": "cardiomegalia",
+   "gt": [
+    0.3048,
+    0.3312,
+    0.7598,
+    0.7545
+   ],
+   "iou_gradcam": 0.1674,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.38,
+   "hit_patch_sim": true,
+   "iou_center": 0.3851,
+   "hit_center": true
+  },
+  {
+   "image": "00030260_004.png",
+   "nih": "Atelectasis",
+   "key": "atelectasia",
+   "gt": [
+    0.3598,
+    0.5376,
+    0.4159,
+    0.7545
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0266,
+   "hit_patch_sim": false,
+   "iou_center": 0.0243,
+   "hit_center": false
+  },
+  {
+   "image": "00030394_001.png",
+   "nih": "Nodule",
+   "key": "nodulo_masa",
+   "gt": [
+    0.6085,
+    0.1778,
+    0.673,
+    0.2349
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.0037,
+   "hit_patch_sim": false,
+   "iou_center": 0.0074,
+   "hit_center": false
+  },
+  {
+   "image": "00030606_006.png",
+   "nih": "Pneumothorax",
+   "key": "neumotorax",
+   "gt": [
+    0.5376,
+    0.0307,
+    0.7683,
+    0.1884
+   ],
+   "iou_gradcam": 0.0,
+   "hit_gradcam": false,
+   "iou_patch_sim": 0.1155,
+   "hit_patch_sim": false,
+   "iou_center": 0.0184,
+   "hit_center": false
+  },
+  {
+   "image": "00030634_000.png",
+   "nih": "Effusion",
+   "key": "derrame_pleural",
+   "gt": [
+    0.1383,
+    0.597,
+    0.4483,
+    0.6914
+   ],
+   "iou_gradcam": 0.4487,
+   "hit_gradcam": true,
+   "iou_patch_sim": 0.0,
+   "hit_patch_sim": false,
+   "iou_center": 0.0569,
+   "hit_center": false
+  }
+ ],
+ "segundos": 224.4
+}
