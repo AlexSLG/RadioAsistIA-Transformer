@@ -1,10 +1,11 @@
 # RadioAsist IA
 
 Prototipo académico de **apoyo al informe preliminar de radiografías de tórax** para un consultorio pequeño.
-Combina un **Transformer de visión-lenguaje médico (BiomedCLIP)** con **RAG** (casos similares + conocimiento
-radiológico en pgvector) y un **LLM local (Ollama)** para redactar un borrador en español en el que **cada oración
-está vinculada a su hallazgo, a su mapa de calor y a sus fuentes**. El médico acepta, edita o rechaza cada oración y
-firma; recién entonces el paciente puede ver el informe.
+Combina un **Transformer de visión-lenguaje médico (BiomedCLIP)** con un **linear probe** entrenado sobre sus
+embeddings, **RAG** (casos similares + conocimiento radiológico en pgvector) y un **LLM local (Ollama)** que redacta
+un borrador en español en el que **cada oración está vinculada a su hallazgo, a su mapa de calor y a sus fuentes**.
+El médico acepta, edita o rechaza cada oración y firma; recién entonces el paciente puede ver el informe y descargarlo
+en PDF.
 
 > **Aviso:** prototipo de uso exclusivamente académico. **No es un dispositivo médico**, no está validado
 > clínicamente y no debe usarse para diagnosticar. Todo resultado es un borrador preliminar que requiere la revisión y
@@ -14,19 +15,58 @@ firma; recién entonces el paciente puede ver el informe.
 
 ## Contenido
 
-1. [Arquitectura](#arquitectura)
-2. [Requisitos](#requisitos)
-3. [Puesta en marcha — PC del equipo (CPU)](#puesta-en-marcha--pc-del-equipo-cpu)
-4. [Puesta en marcha — PC del laboratorio (RTX 5070)](#puesta-en-marcha--pc-del-laboratorio-rtx-5070)
-   - [Despliegue en la PC del laboratorio (Ubuntu + GPU)](#despliegue-en-la-pc-del-laboratorio-ubuntu--gpu)
-5. [Usuarios demo](#usuarios-demo)
-6. [Guion de demostración](#guion-de-demostración)
-7. [Evaluación](#evaluación)
-8. [Pruebas](#pruebas)
-9. [Cómo funciona el pipeline de IA](#cómo-funciona-el-pipeline-de-ia)
-10. [Estructura del repositorio](#estructura-del-repositorio)
-11. [Limitaciones y problemas conocidos](#limitaciones-y-problemas-conocidos)
-12. [Aviso ético y de datos](#aviso-ético-y-de-datos)
+1. [Resultados](#resultados)
+2. [Arquitectura](#arquitectura)
+3. [Datos y partición](#datos-y-partición)
+4. [Modelo: zero-shot, linear probe y ensamble](#modelo-zero-shot-linear-probe-y-ensamble)
+5. [Requisitos](#requisitos)
+6. [Puesta en marcha — CPU](#puesta-en-marcha--cpu)
+7. [Puesta en marcha — GPU (RTX 5070)](#puesta-en-marcha--gpu-rtx-5070)
+8. [Acceso público temporal (Cloudflare Tunnel)](#acceso-público-temporal-cloudflare-tunnel)
+9. [Reproducir el entrenamiento y la evaluación](#reproducir-el-entrenamiento-y-la-evaluación)
+10. [Usuarios demo](#usuarios-demo)
+11. [Funcionalidades por rol y capturas](#funcionalidades-por-rol-y-capturas)
+12. [Guion de demostración](#guion-de-demostración)
+13. [Pruebas](#pruebas)
+14. [Cómo funciona el pipeline de IA](#cómo-funciona-el-pipeline-de-ia)
+15. [Estructura del repositorio](#estructura-del-repositorio)
+16. [Limitaciones y problemas conocidos](#limitaciones-y-problemas-conocidos)
+17. [Ética, privacidad y licencias](#ética-privacidad-y-licencias)
+
+---
+
+## Resultados
+
+Conjunto de **prueba fijo de 400 estudios** (los mismos de la línea base del Sprint 2), nunca usados para entrenar,
+calibrar ni indexar. AUC macro sobre los 8 hallazgos con **IC 95 % por bootstrap (1000 réplicas, semilla 42)**;
+umbrales por hallazgo elegidos en validación.
+
+<!-- RESULTADOS:INICIO -->
+| Modelo | AUC macro | IC 95 % | F1 macro | IC 95 % | Precisión | Sensibilidad |
+|---|---|---|---|---|---|---|
+| Base · zero-shot BiomedCLIP | 0.723 | [0.672, 0.777] | 0.244 | [0.184, 0.304] | 0.235 | 0.327 |
+| Base + RAG (votos kNN) | 0.752 | [0.704, 0.808] | 0.346 | [0.262, 0.415] | 0.317 | 0.419 |
+| Ajustado A · linear probe (lineal) | 0.808 | [0.748, 0.857] | 0.376 | [0.273, 0.463] | 0.379 | 0.426 |
+| Ajustado B · linear probe (MLP) | 0.840 | [0.800, 0.878] | 0.440 | [0.328, 0.529] | 0.439 | 0.489 |
+| Alternativo · ensamble ZS + RAG + probe **(desplegado)** | 0.841 | [0.801, 0.878] | 0.438 | [0.336, 0.525] | 0.390 | 0.530 |
+
+Pesos del ensamble elegidos en validación: zero-shot 0,0 · RAG 0,2 · probe 0,8. Calidad del texto del informe (30 estudios, en inglés frente al informe real):
+
+| Variante | BLEU-4 | ROUGE-L | BERTScore F1 | Informes LLM / plantilla |
+|---|---|---|---|---|
+| Plantilla (sin LLM, sin RAG) | 0.024 | 0.178 | 0.810 | 0 / 30 |
+| LLM sin RAG | 0.019 | 0.156 | 0.780 | 30 / 0 |
+| LLM con RAG (casos + conocimiento, few-shot) | 0.038 | 0.216 | 0.822 | 30 / 0 |
+
+Latencia en CPU (mediana): ~15 s por análisis completo (visión 0,3 s, mapas 1,1 s, LLM 13,7 s).
+<!-- RESULTADOS:FIN -->
+
+Detalle completo (AUC/F1/precisión/sensibilidad por hallazgo, sesgo por sexo, latencias, memoria, E2 del texto):
+[`reports/metrics.md`](reports/metrics.md). Figuras: [`reports/roc_curves.png`](reports/roc_curves.png),
+[`reports/model_comparison.png`](reports/model_comparison.png), [`reports/confusion.png`](reports/confusion.png),
+[`reports/learning_curves.png`](reports/learning_curves.png), [`reports/overfitting.png`](reports/overfitting.png),
+[`reports/data_size_curve.png`](reports/data_size_curve.png), errores por clase en [`reports/errors/`](reports/errors/)
+y validación de mapas en [`reports/heatmap_iou.md`](reports/heatmap_iou.md).
 
 ---
 
@@ -35,48 +75,92 @@ firma; recién entonces el paciente puede ver el informe.
 ```mermaid
 flowchart LR
     U["Navegador<br/>Médico · Asistente · Paciente · Admin"] -->|HTTP :8088| FE["frontend<br/>React + Vite + Tailwind<br/>(nginx)"]
-    FE -->|/api| BE["backend<br/>FastAPI · JWT · bcrypt · RBAC · auditoría"]
+    CF["cloudflared<br/>(perfil public)"] -.->|túnel HTTPS| FE
+    FE -->|/api| BE["backend<br/>FastAPI · JWT · RBAC · auditoría<br/>PDF · notificaciones · triaje"]
     BE -->|SQLAlchemy| DB[("PostgreSQL 16 + pgvector<br/>historia clínica · rag_cases · rag_knowledge")]
-    BE -->|HTTP interno| AI["ai-service<br/>BiomedCLIP · kNN-RAG · Grad-CAM<br/>e5-small · plantillas"]
+    BE -->|HTTP interno| AI["ai-service<br/>BiomedCLIP · linear probe · kNN-RAG<br/>Grad-CAM · e5-small · chat RAG"]
     AI -->|pgvector| DB
-    AI -->|HTTP interno :11434<br/>no publicado| OL["ollama<br/>qwen2.5 (1.5B CPU / 7B GPU)"]
-    INIT["ollama-init<br/>descarga LLM_MODEL"] --> OL
-    IDX["indexer (perfil tools)<br/>subconjunto HF Open-I"] -->|embeddings| DB
-    BE --- VOL[("volumen /data/images<br/>StorageService")]
+    AI -->|HTTP interno<br/>no publicado| OL["ollama<br/>qwen2.5 (1.5B CPU / 7B GPU)"]
+    IDX["indexer (perfil tools)<br/>Open-I → partición + índice"] -->|embeddings| DB
+    BE --- VOL[("/data/images<br/>StorageService")]
     AI --- VOL
 ```
 
 | Servicio | Puerto en el anfitrión | Función |
 |---|---|---|
 | `frontend` | `8088` | SPA en español servida por nginx; solo habla con el backend (`/api`). |
-| `backend` | `8010` | API REST, autenticación, RBAC en cada endpoint, auditoría, historia clínica, archivos protegidos. |
-| `ai-service` | `8011` | Análisis: hallazgos, mapas de calor, casos similares, informe (LLM o plantilla), explicación al paciente. |
-| `db` | `5440` (solo 127.0.0.1) | PostgreSQL 16 con pgvector (índices HNSW). |
-| `ollama` | **no publicado** | LLM local. Para depurar: `docker-compose.debug.yml` lo publica en `127.0.0.1:11435`. |
-| `ollama-init` | — | Hace `ollama pull ${LLM_MODEL}` si el modelo no está en el volumen. |
-| `indexer` | — | Perfil `tools`: llena el índice RAG desde Hugging Face y prepara `demo_images/`. |
+| `backend` | `8010` (127.0.0.1) | API REST, autenticación con límite de intentos, RBAC en cada endpoint, auditoría, PDF, notificaciones. |
+| `ai-service` | `8011` (127.0.0.1) | Hallazgos (zero-shot + RAG + probe), mapas de calor, casos similares, informe, triaje, chat RAG. |
+| `db` | `5440` (127.0.0.1) | PostgreSQL 16 con pgvector (índices HNSW). |
+| `ollama` | **no publicado** | LLM local. `docker-compose.debug.yml` lo publica en `127.0.0.1:11435`. |
+| `indexer` | — | Perfil `tools`: partición formal, índice RAG, embeddings en caché, `demo_images/`. |
+| `screenshots` | — | Perfil `tools`: Playwright headless para `make screenshots`. |
+| `cloudflared` | — | Perfil `public`: túnel temporal hacia el frontend. |
 
-Todos los servicios tienen `healthcheck` y `depends_on: condition: service_healthy`.
+---
+
+## Datos y partición
+
+Fuente: *Indiana University Chest X-ray Collection* (OpenI, NLM) en Hugging Face (`ykumards/open-i`), leída en
+streaming. Se usan **todos los estudios frontales válidos** (3580) con 8 hallazgos multietiqueta derivados de
+MeSH/Problems (etiquetas débiles). Partición con semilla 42, guardada en [`data/splits.json`](data/splits.json):
+
+| Partición | Estudios | Uso |
+|---|---|---|
+| Entrenamiento | 2703 | entrena el linear probe y **es el índice RAG** |
+| Validación | 477 (~15 %, estratificada por el hallazgo más raro de cada estudio) | early stopping, umbrales por hallazgo, pesos del ensamble |
+| Prueba | 400 | solo evaluación final; idénticos a la línea base |
+
+**Sin fuga:** cada estudio está en una sola partición (verificado: intersecciones vacías) y ni validación ni prueba
+están en el índice RAG. Conteos por hallazgo y licencia: [`data/DATASET_CARD.md`](data/DATASET_CARD.md).
+
+---
+
+## Modelo: zero-shot, linear probe y ensamble
+
+1. **Zero-shot (línea base):** margen de similitud entre la imagen y prompts positivos/negativos de BiomedCLIP,
+   estandarizado con estadísticas del índice.
+2. **Votos RAG:** los 15 vecinos más parecidos del índice votan cada hallazgo, ponderados por similitud.
+3. **Linear probe:** BiomedCLIP queda **congelado**; sobre sus embeddings de 512 dimensiones (en caché) se entrenan dos
+   cabezas multietiqueta con PyTorch:
+
+   | | A · lineal | B · MLP |
+   |---|---|---|
+   | Arquitectura | 512 → 8 | 512 → 256 → ReLU → Dropout 0,3 → 8 |
+   | Optimizador | AdamW, lr 1e-3, weight decay 0,5 | AdamW, lr 3e-4, weight decay 0,1 |
+   | Pérdida | BCE con `pos_weight` = neg/pos (tope 20) | igual |
+   | Parada temprana | paciencia 25 sobre la pérdida de validación (máx. 300 épocas) | igual |
+
+   Hiperparámetros en [`ai-service/config/probe.yaml`](ai-service/config/probe.yaml), elegidos con una rejilla
+   **solo en validación**. Entrenamiento: **≈ 80 s en CPU** para ambas cabezas. Se guarda la mejor por AUC de
+   validación en `ai-service/models/probe_v1.pt` y se registra en `model_config`. Curvas en TensorBoard
+   (`reports/tensorboard/`, `tensorboard --logdir reports/tensorboard`) y en PNG. La figura de **sobreajuste
+   controlado** muestra la misma MLP sin regularización: la pérdida de validación se dispara mientras la de
+   entrenamiento llega a ~0.
+4. **Ensamble:** `p = w_zs · zero-shot + w_rag · votos RAG + w_probe · probe`, con pesos elegidos por búsqueda en
+   rejilla (paso 0,1) que maximiza la AUC macro de validación. Umbrales "presente"/"dudoso" por hallazgo calibrados en
+   validación (F1 máximo; "dudoso" con sensibilidad ≥ 0,7). Si una fuente falta, sus pesos se renormalizan.
+
+El Administrador elige el **modo de inferencia** (zero-shot / zero-shot + RAG / linear probe / ensamble) en
+*Mantenimiento IA*; cada modo trae sus pesos y umbrales de validación. Por defecto se usa el **ensamble**, que obtuvo la
+mejor AUC de validación. La pantalla de análisis del médico muestra la contribución de cada fuente por hallazgo.
 
 ---
 
 ## Requisitos
 
-| | PC del equipo (CPU) | PC del laboratorio (GPU) |
+| | CPU (PC del equipo) | GPU (PC del laboratorio) |
 |---|---|---|
-| Docker | Docker Desktop (WSL2) o Docker Engine + Compose v2 | Igual + soporte GPU (ver abajo) |
-| RAM para Docker | **8 GB mínimo** (probado con 7,4 GB asignados a WSL2), 16 GB recomendado | 16 GB o más |
+| Docker | Docker Desktop (WSL2) o Docker Engine + Compose v2 | Igual + soporte GPU |
+| RAM para Docker | **8 GB mínimo** (probado con 7,4 GB), 16 GB recomendado | 16 GB o más |
 | GPU | — | NVIDIA RTX 5070 (Blackwell, sm_120), 12 GB VRAM |
-| Disco | ~20 GB libres (imágenes Docker ≈ 12 GB, modelos ≈ 2,5 GB, datos ≈ 0,1 GB) | ~30 GB (LLM 7B ≈ 4,7 GB, imagen cu128 más grande) |
-| Internet | Solo la primera vez (imágenes Docker, pesos de los modelos, subconjunto del dataset) | Igual |
+| Disco | ~20 GB libres | ~30 GB |
+| Internet | Solo la primera vez (imágenes Docker, pesos, dataset) | Igual |
 
-Tiempos medidos en la PC del equipo (CPU, sin GPU): análisis completo **≈ 15–45 s** por radiografía
-(visión ~0,3 s, mapas ~1,5 s, LLM 1.5B 10–40 s). La primera carga del ai-service tarda varios minutos porque descarga los modelos.
+Tiempos en CPU: análisis completo **≈ 15–45 s** por radiografía (visión ~0,3 s, mapas ~1,5 s, LLM 1.5B 10–40 s);
+`make index` ≈ 15–20 min la primera vez; `make train-probe` ≈ 2 min.
 
-### Dónde se guardan los datos
-
-Por defecto Compose usa volúmenes con nombre. Si el disco del sistema está lleno, en `.env` puede apuntarlos a otra
-unidad con carpetas locales (así está configurada la PC del equipo, en `D:`):
+Si el disco del sistema está lleno, en `.env` puede apuntar los datos a otra unidad:
 
 ```env
 IMAGES_DATA=./.docker-data/images
@@ -87,103 +171,112 @@ OLLAMA_MODELS=./.docker-data/ollama
 
 ---
 
-## Puesta en marcha — PC del equipo (CPU)
-
-Con `make` (Linux, macOS o Git Bash con make):
+## Puesta en marcha — CPU
 
 ```bash
-make env                    # crea .env desde .env.example con JWT_SECRET y clave de BD aleatorios
-make up                     # construye y levanta todo (Ollama descarga qwen2.5:1.5b-instruct solo)
-make index                  # subconjunto Open-I → índice RAG + conocimiento + demo_images/ + calibración de umbrales
-make seed                   # usuarios, pacientes, citas y un informe firmado de ejemplo (todo ficticio)
+make env            # .env desde .env.example con JWT_SECRET y clave de BD aleatorios
+make up             # construye y levanta todo (Ollama descarga qwen2.5:1.5b-instruct)
+make index          # partición + índice RAG + embeddings + linear probe + pesos del ensamble
+make seed           # usuarios, pacientes, citas, un informe firmado y estudios pendientes (ficticios)
 ```
 
-En Windows sin `make`, el script equivalente es `scripts\radioasist.ps1`:
+En Windows sin `make`, el equivalente es `scripts\radioasist.ps1`:
 
 ```powershell
-Copy-Item .env.example .env       # 'up' reemplaza las claves CAMBIAR_... por valores aleatorios
+Copy-Item .env.example .env
 .\scripts\radioasist.ps1 up
 .\scripts\radioasist.ps1 index
 .\scripts\radioasist.ps1 seed
 ```
 
-Abra **http://localhost:8088**. Otros objetivos: `make logs`, `make ps`, `make down`, `make check-llm`,
-`make config-check`, `make calibrate`, `make eval`, `make test` (mismos nombres en el script de PowerShell).
+Abra **http://localhost:8088**. Otros objetivos (mismos nombres en PowerShell): `logs`, `ps`, `down`, `check-llm`,
+`config-check`, `train-probe`, `eval`, `eval-quick`, `test`, `screenshots`, `public`, `public-url`, `public-down`.
 
-> En equipos con poca RAM, `index`, `calibrate` y `eval` detienen temporalmente el `ai-service` (cargan los mismos
-> modelos en un contenedor aparte) y lo vuelven a iniciar al terminar.
+> Con poca RAM, `index`, `train-probe` y `eval` detienen el `ai-service` mientras corren (cargan los mismos modelos en
+> un contenedor aparte) y lo vuelven a iniciar al terminar.
+
+**LLM más grande en CPU (opcional):** `LLM_MODEL=qwen2.5:3b-instruct` en `.env` redacta mejor y con menos
+contradicciones, pero tarda ~2× más (≈ 25–80 s por informe); suba `LLM_TIMEOUT_S=120`.
 
 ---
 
-## Puesta en marcha — PC del laboratorio (RTX 5070)
+## Puesta en marcha — GPU (RTX 5070)
 
-1. **Driver NVIDIA** reciente compatible con **CUDA 12.8** (serie R570 o superior).
-2. **Soporte de GPU en Docker:**
-   - Linux: instale el **NVIDIA Container Toolkit** y reinicie Docker (`sudo nvidia-ctk runtime configure --runtime=docker`).
-   - Windows: Docker Desktop con backend **WSL2** (el soporte GPU viene incluido con el driver de Windows).
-3. Prueba rápida:
-
-   ```bash
-   docker run --rm --gpus all nvidia/cuda:12.8.0-base-ubuntu22.04 nvidia-smi
-   ```
-
-4. Levante el sistema:
+1. Driver NVIDIA compatible con **CUDA 12.8** (R570 o superior) y soporte GPU en Docker (NVIDIA Container Toolkit en
+   Linux; WSL2 en Windows). Prueba: `docker run --rm --gpus all nvidia/cuda:12.8.0-base-ubuntu22.04 nvidia-smi`.
+2. Levante el sistema:
 
    ```bash
    cp .env.lab.example .env    # DEVICE=cuda, TORCH_VARIANT=cu128, LLM_MODEL=qwen2.5:7b-instruct
    make secrets                # JWT_SECRET y POSTGRES_PASSWORD aleatorios
-   make gpu-check              # nvidia-smi + torch.cuda dentro del ai-service + nvidia-smi dentro de ollama
-   make up-gpu                 # docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+   make gpu-check              # nvidia-smi en el host, torch.cuda en el ai-service y nvidia-smi en ollama
+   make up-gpu
    make index GPU=1
    make seed
    ```
 
-   PowerShell: `.\scripts\radioasist.ps1 gpu-check`, `up-gpu`, `index -Gpu`, `seed`.
+**Por qué `cu128`:** la RTX 5070 (sm_120) requiere **PyTorch 2.7 con CUDA 12.8**. El `Dockerfile` del ai-service recibe
+`ARG TORCH_VARIANT=cpu|cu128`; `docker-compose.gpu.yml` construye `radioasist/ai-service:gpu`, reserva la GPU y fija
+`DEVICE=cuda`. Si no hay GPU, el ai-service **cae a CPU con un aviso**. El código de GPU se mantiene aunque el
+desarrollo del Sprint 3 se hizo en CPU.
 
-**Por qué `cu128`:** la RTX 5070 (Blackwell, sm_120) solo está soportada desde **PyTorch 2.7 con CUDA 12.8**. El
-`Dockerfile` del ai-service recibe `ARG TORCH_VARIANT=cpu|cu128`; el override `docker-compose.gpu.yml` construye la
-imagen `radioasist/ai-service:gpu` con `cu128`, reserva la GPU para `ollama`, `ai-service` e `indexer` y fija
-`DEVICE=cuda`. Si se pide `cuda` y no hay GPU, el ai-service **cae a CPU con un aviso en el log**; `/health` y el panel
-del Administrador muestran el dispositivo y el nombre de la GPU.
+**Convivencia con otro Ollama.** El contenedor `ollama` de RadioAsist **no publica puertos** (usa la red interna), por
+lo que no choca con un Ollama nativo ni con otros contenedores en 11434/8000. Sí se comparten los 12 GB de VRAM:
+RadioAsist necesita ~6–7 GB; si otro proceso tiene un modelo grande cargado, descárguelo antes de la demo
+(`docker exec ollama_server ollama stop <modelo>` o `systemctl stop ollama`).
 
-### Nota sobre el Ollama nativo del laboratorio
-
-Esa PC ya tiene Ollama instalado de forma nativa. **El sistema no lo usa** y no choca con él:
-
-- el contenedor `ollama` **no publica ningún puerto** en el anfitrión (el ai-service lo alcanza por la red interna en
-  `http://ollama:11434`); si necesita depurarlo, `make debug` lo publica en `127.0.0.1:11435`, **nunca en 11434**;
-- si el Ollama nativo tiene modelos cargados en VRAM, **deténgalo mientras corre el sistema** para liberar la GPU:
-  `systemctl stop ollama` en Linux, o cierre Ollama desde la bandeja del sistema en Windows.
-
-### Despliegue en la PC del laboratorio (Ubuntu + GPU)
-
-Para una PC con Ubuntu, RTX 5070, Docker y NVIDIA Container Toolkit ya instalados (si falta `make`:
-`sudo apt install make`):
+**Despliegue en Ubuntu desde el repositorio:**
 
 ```bash
-git clone https://github.com/AlexSLG/Modelo-Transformer-Medico.git radioasist
-cd radioasist
-cp .env.lab.example .env
-nano .env                   # JWT_SECRET (openssl rand -hex 32), POSTGRES_PASSWORD, DEMO_*_PASSWORD y CORS_ORIGINS
-make gpu-check              # la RTX 5070 debe aparecer en el host, en el ai-service (torch.cuda) y en ollama
-make up-gpu                 # la primera vez descarga imágenes, pesos de BiomedCLIP y qwen2.5:7b-instruct (~15 GB)
-make index GPU=1            # subconjunto de Hugging Face → índice RAG + demo_images/ + calibración
-make seed                   # usuarios, pacientes y citas ficticios
+git clone https://github.com/AlexSLG/Modelo-Transformer-Medico.git radioasist && cd radioasist
+cp .env.lab.example .env && nano .env   # JWT_SECRET, POSTGRES_PASSWORD, DEMO_*_PASSWORD
+make gpu-check && make up-gpu && make index GPU=1 && make seed
 ```
 
-Abra **http://IP:8088** desde cualquier equipo de la red (`hostname -I` muestra la IP de la PC). Ponga esa misma
-dirección en `CORS_ORIGINS`, por ejemplo `http://192.168.1.50:8088`. Si el firewall está activo: `sudo ufw allow 8088/tcp`.
-Solo el puerto 8088 (frontend) queda abierto a la red; la base de datos (5440), el backend (8010) y el ai-service
-(8011) escuchan únicamente en `127.0.0.1`.
+Abra **http://IP:8088** desde la red local (`hostname -I`). Solo el 8088 queda expuesto; backend, ai-service y base de
+datos escuchan en `127.0.0.1`. Firewall: `sudo ufw allow 8088/tcp`.
 
-**Convivencia con el otro proyecto de esa PC.** Allí corren además los contenedores `ollama_server` (puerto 11434) y
-`llm_backend` (puerto 8000). **No hay conflicto de puertos**: RadioAsist usa 8088, 8010, 8011 y 5440, y su contenedor
-de Ollama no publica ningún puerto. Lo que sí se comparte son los **12 GB de VRAM** de la RTX 5070: RadioAsist
-necesita unos 6–7 GB (qwen2.5:7b con contexto de 8192 ≈ 5–6 GB y BiomedCLIP + Grad-CAM ≈ 1 GB). Si `ollama_server`
-tiene un modelo grande cargado, el LLM puede no caber y Ollama lo ejecutará parcial o totalmente en CPU (el informe
-saldría más lento o por plantillas). Antes de la demo, revise `nvidia-smi` y, si hace falta, descargue el modelo del
-otro proyecto (`docker exec ollama_server ollama stop <modelo>`), detenga ese contenedor mientras dura la demo, o use
-un LLM más pequeño en `.env` (`LLM_MODEL=qwen2.5:3b-instruct`).
+---
+
+## Acceso público temporal (Cloudflare Tunnel)
+
+Para mostrar el prototipo fuera de la red local sin abrir puertos ni crear cuenta:
+
+```bash
+make public         # levanta cloudflared (perfil public) y muestra la URL https://<aleatorio>.trycloudflare.com
+make public-url     # vuelve a mostrar la URL
+make public-down    # cierra el túnel
+```
+
+PowerShell: `.\scripts\radioasist.ps1 public` / `public-url` / `public-down`.
+
+> **Advertencias:** la URL es pública mientras el túnel esté activo y cambia en cada reinicio.
+> **Antes de abrirlo, cambie todas las contraseñas `DEMO_*_PASSWORD`** (y vuelva a ejecutar `make seed-reset` o
+> restablézcalas desde el panel) y use **solo datos ficticios**. El login limita a 5 intentos fallidos cada 5 minutos
+> por IP y por correo (HTTP 429). El túnel rápido de Cloudflare no tiene SLA: úselo solo para demostraciones breves y
+> ciérrelo al terminar.
+
+---
+
+## Reproducir el entrenamiento y la evaluación
+
+Todo usa semillas fijas (42) y los mismos 400 estudios de prueba.
+
+```bash
+make index          # (1) partición, índice RAG y embeddings en caché → data/splits.json, DATASET_CARD
+make train-probe    # (2) linear probe A y B + pesos/umbrales del ensamble en validación (~2 min en CPU)
+make eval           # (3) comparativa en prueba → reports/metrics.md|json y figuras (~30–60 min en CPU por E2)
+make eval-quick     #     versión corta para comprobar que todo funciona
+docker compose run --rm --no-deps ai-service python scripts/heatmap_iou.py   # (4) IoU con cajas NIH (≤ 45 min)
+make screenshots    # (5) capturas 1920×1080 → reports/screenshots/
+```
+
+`make eval` compara **zero-shot base, zero-shot + RAG, probe A, probe B y ensamble** (AUC/F1/P/R por hallazgo y
+macro con IC bootstrap), genera la matriz de confusión del modelo desplegado, las ROC comparativas, hasta 3 falsos
+positivos y 3 falsos negativos por hallazgo con su mapa (`reports/errors/`), el análisis por sexo (inferido del texto
+de indicación; la edad viene anonimizada), la calidad del texto (BLEU-4, ROUGE-L, BERTScore) **plantilla vs LLM sin
+RAG vs LLM con RAG** en 30 estudios, y las latencias por etapa y la memoria. La línea base del Sprint 2 queda en
+`reports/baseline_sprint2.md`.
 
 ---
 
@@ -198,75 +291,51 @@ Las contraseñas se leen de `.env` (`DEMO_*_PASSWORD`). Valores de `.env.example
 | Paciente | `paciente@demo.pe` | `Paciente#2026` |
 | Administrador | `admin@demo.pe` | `Admin#2026` |
 
-El seed crea además 8 pacientes ficticios (DNI `9000000x`), citas de hoy y de otros días, **2 estudios pendientes**
-(con `demo_01` y `demo_03`) y un **informe firmado de ejemplo** para la paciente demo (Rosa), con una atención e
-indicaciones. Cambie las contraseñas en `.env` antes de mostrar el sistema fuera del aula.
+El seed crea 8 pacientes ficticios, citas de la semana, un **informe firmado** de la paciente demo (Rosa), un **estudio
+de control pendiente** de Rosa (para la comparación con el previo) y otros estudios pendientes con su triaje de urgencia.
+
+---
+
+## Funcionalidades por rol y capturas
+
+Capturas generadas con `make screenshots` en [`reports/screenshots/`](reports/screenshots/).
+
+| Rol | Funcionalidades |
+|---|---|
+| **Médico** | Bandeja con **URGENTES primero** (badge rojo: neumotórax, edema o derrame "presente"); análisis con mapa de calor por oración, casos similares, conocimiento citado y **contribución de cada fuente**; aceptar/editar/rechazar y firmar; **comparación con el estudio previo** (nuevo / persiste / resuelto); **asistente de consulta RAG** con fuentes citadas; **PDF** del informe firmado; agenda semanal. |
+| **Asistente** | Pacientes, carga de radiografías (con triaje automático), **calendario semanal y diario** con colores por estado y vista de lista; notificación cuando el médico marca una cita como atendida. |
+| **Paciente** | Solo informes firmados, con los mapas de las oraciones aceptadas, explicación en lenguaje sencillo, **descarga en PDF**, citas; notificación de informe nuevo. |
+| **Administrador** | Usuarios y roles; **modo de inferencia** y métricas de prueba; umbrales, pesos y **hallazgos urgentes**; casos propuestos al índice; conocimiento; auditoría. |
+
+| | |
+|---|---|
+| ![Login](reports/screenshots/01_login.png) | ![Bandeja del médico con urgente](reports/screenshots/02_medico_dashboard_urgente.png) |
+| ![Análisis con oración y mapa](reports/screenshots/03_analisis_oracion_mapa.png) | ![Comparación con el previo](reports/screenshots/04_comparacion_estudio_previo.png) |
+| ![Asistente de consulta](reports/screenshots/05_asistente_chat.png) | ![PDF del informe](reports/screenshots/06_pdf_primera_pagina.png) |
+| ![Calendario del asistente](reports/screenshots/07_asistente_calendario_semana.png) | ![Historia del paciente](reports/screenshots/08_paciente_historia.png) |
+| ![Panel IA del administrador](reports/screenshots/09_admin_panel_ia.png) | ![Gestión de usuarios](reports/screenshots/10_admin_usuarios.png) |
 
 ---
 
 ## Guion de demostración
 
-Tiempo aproximado: 10–12 minutos. Tenga a mano la carpeta `demo_images/` (ver `demo_images/README.md` para saber qué
-etiquetas trae cada imagen según el informe original).
+Tiempo aproximado: 12–15 minutos.
 
-1. **Login** (`http://localhost:8088`): mostrar el aviso de uso académico.
-2. **Asistente** (`asistente@demo.pe`):
-   1. *Pacientes → Registrar paciente*: registrar un paciente ficticio.
-   2. *Agenda de citas*: crear una cita para hoy con la médica demo; cambiar su estado a "en espera".
-   3. *Cargar radiografía*: subir `demo_images/demo_05.jpg` a ese paciente y asignarla a la médica.
-3. **Médico** (`medico@demo.pe`):
-   1. *Inicio*: la cita nueva aparece en "Citas de hoy" y el estudio en "Pendientes de informar".
-   2. Abrir el estudio y pulsar **Analizar con IA**: se ve el avance por etapas (imagen → casos → mapas → informe).
-   3. En la pantalla de análisis:
-      - **pasar el cursor sobre cada oración**: se superpone el mapa de calor y la caja de su hallazgo;
-      - ajustar la opacidad del mapa, hacer zoom con Ctrl + rueda (o doble clic) y arrastrar;
-      - revisar las probabilidades (zero-shot, votos RAG y peso de cada uno), los **casos similares** (al pasar sobre
-        una oración se resaltan los casos que la sustentan), el conocimiento citado, los tiempos y el modo del informe
-        (`llm` o `plantilla`).
-   4. **Aceptar**, **editar** (p. ej. matizar una oración) y **rechazar** oraciones; mostrar que *Firmar* se habilita
-      solo cuando todas están revisadas. Marcar "Proponer este caso validado para el índice RAG" y pulsar **Firmar informe**.
-   5. *Pacientes → ficha*: el informe firmado aparece en la historia; registrar una **atención** con indicaciones.
-4. **Paciente** (`paciente@demo.pe`):
-   1. *Mi historia*: solo informes **firmados**, con la imagen y los mapas de las oraciones aceptadas, e indicaciones.
-   2. Pulsar **Explicarme este informe** (lenguaje sencillo, generado a partir del informe firmado, nunca del borrador).
-   3. *Mis citas*: próximas y pasadas.
-5. **Administrador** (`admin@demo.pe`):
-   1. *Usuarios y roles*: crear, desactivar y restablecer la contraseña de un usuario.
-   2. *Mantenimiento IA*: estado de ai-service, Ollama (modelo cargado), dispositivo e índice; **bajar el umbral "presente"**
-      de un hallazgo, guardar y volver a analizar un estudio para mostrar que el cambio se aplica (la configuración
-      queda versionada).
-   3. *Nuevos aprendizajes*: aprobar el caso propuesto por la médica (entra al índice RAG), subir un `.md` de conocimiento y
-      ver las estadísticas de feedback (aceptadas / editadas / rechazadas por hallazgo).
-   4. *Auditoría*: quién vio, editó o firmó qué y cuándo.
-6. **Respaldo sin LLM** (opcional): `docker stop radioasist-ollama-1` y volver a analizar: el informe se genera con
-   plantillas y la interfaz indica el modo `plantilla`. Luego `docker start radioasist-ollama-1`.
-   Use `docker stop` y no `docker compose stop ollama`: Compose también detendría los servicios que dependen de
-   Ollama (ai-service y backend).
-
----
-
-## Evaluación
-
-```bash
-make eval          # PowerShell: .\scripts\radioasist.ps1 eval      (GPU: make eval GPU=1)
-make eval-quick    # versión corta para comprobar que todo funciona
-```
-
-Usa **solo el conjunto de prueba** separado por el indexador (400 estudios de Open-I nunca indexados) con semillas fijas y genera:
-
-- `reports/metrics.md` y `reports/metrics.json`;
-- `reports/roc_curves.png` (ROC por hallazgo, zero-shot frente a zero-shot + RAG) y `reports/confusion.png`.
-
-Mide: AUC, F1, precisión y sensibilidad por hallazgo y macro (**baseline zero-shot frente a RAG**); BLEU-4,
-ROUGE-L y BERTScore (`distilbert-base-uncased`) del informe en inglés frente al informe real
-(**plantilla**, **LLM sin RAG** y **LLM con RAG**, sobre `EVAL_REPORT_SAMPLES` estudios); tiempos por etapa y
-memoria. La IoU de los mapas queda como **N/A** porque el subconjunto no trae cajas delimitadoras.
-
-Antes de evaluar, `make index` ejecuta `scripts/calibrate.py`, que elige el peso de fusión y los umbrales por
-hallazgo **con validación cruzada leave-one-out sobre el índice** (nunca sobre la prueba). No se entrena ningún modelo.
-Resultado en `reports/calibration.md`.
-
-Resultados en la PC del equipo (CPU): ver [`reports/metrics.md`](reports/metrics.md).
+1. **Login:** aviso de uso académico.
+2. **Asistente:** registrar un paciente, ver el **calendario semanal**, crear una cita y subir `demo_images/demo_05.jpg`
+   (el triaje marca URGENTE si detecta un hallazgo crítico "presente").
+3. **Médico:**
+   1. *Inicio*: el banner rojo y los estudios urgentes aparecen primero.
+   2. Abrir el estudio de control de Rosa → **Analizar con IA** → pasar el cursor por cada oración (mapa y caja),
+      revisar la **contribución zero-shot / RAG / probe** de cada hallazgo y la **comparación con el estudio previo**.
+   3. Abrir el **Asistente** (botón inferior derecho) y preguntar por los signos del hallazgo principal: la respuesta
+      cita [C#] conocimiento y [K#] casos.
+   4. Aceptar, editar y rechazar oraciones; **firmar**; **descargar el PDF**.
+4. **Paciente:** la campana muestra "Nuevo informe disponible"; ver el informe, "Explicarme este informe" y **PDF**.
+5. **Administrador:** *Mantenimiento IA* → cambiar el **modo de inferencia**, ver las métricas de prueba, marcar qué
+   hallazgos son urgentes; *Usuarios*; *Auditoría* (incluye descargas de PDF y consultas del asistente).
+6. **Respaldo sin LLM** (opcional): `docker stop radioasist-ollama-1` → el informe sale por plantillas y el chat en
+   modo extractivo. Luego `docker start radioasist-ollama-1`.
 
 ---
 
@@ -276,37 +345,35 @@ Resultados en la PC del equipo (CPU): ver [`reports/metrics.md`](reports/metrics
 make test          # PowerShell: .\scripts\radioasist.ps1 test
 ```
 
-- **backend** (`backend/tests`, SQLite temporal, sin red): login, token inválido, RBAC por rol en cada tipo de
-  endpoint, un paciente no puede leer el informe de otro, un médico no puede modificar el informe de otro, la firma
-  exige revisar todas las oraciones, el informe firmado no se puede modificar, la auditoría registra la firma.
-- **ai-service** (`ai-service/tests`): pruebas unitarias (configuración, fusión, votos kNN, máscara torácica,
-  cajas, fragmentado del conocimiento, validación y respaldo del LLM) y una prueba **de punta a punta** contra el
-  servicio en ejecución con una imagen de `demo_images/` que comprueba hallazgos, mapas, informe trazable, casos
-  similares sin fuga del conjunto de prueba y tiempos (se omite si el ai-service no está disponible).
+- **backend** (22 pruebas, SQLite temporal, sin red): login, token alterado, RBAC por rol, aislamiento entre pacientes
+  y entre médicos, firma, auditoría, **PDF** (médico, paciente propio, ajeno y rol sin permiso), **triaje y orden por
+  urgencia**, **comparación con el previo**, **notificaciones** (firma y cita atendida), modo de inferencia solo para
+  el Administrador y **límite de intentos de login**.
+- **ai-service**: unitarias (configuración, fusión de 3 fuentes con renormalización, votos kNN por lote, partición
+  estratificada determinista, checkpoint del probe, umbrales y bootstrap reproducibles, redacción dudoso/presente,
+  few-shot desde la base de conocimiento, corrección de redacción incoherente del LLM) y una prueba de punta a punta
+  contra el servicio en ejecución.
 
 ---
 
 ## Cómo funciona el pipeline de IA
 
-1. **Visión (Transformer):** BiomedCLIP (`microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224`, ViT-B/16 +
-   PubMedBERT) codifica la radiografía (rellenada a cuadrado, 224 px).
-2. **Hallazgos zero-shot:** para cada uno de los 8 hallazgos de `ai-service/config/findings.yaml` se compara la imagen
-   con *prompts* positivos y negativos (ensamble de frases). El margen se estandariza con estadísticas del índice y se
-   convierte en probabilidad con la prevalencia como sesgo.
-3. **RAG de casos:** búsqueda kNN en `rag_cases` (pgvector, HNSW, coseno). Los 15 vecinos votan cada hallazgo
-   (ponderado por similitud); se muestran los 5 más parecidos con su informe real. La probabilidad final es
-   `0,4 · zero-shot + 0,6 · votos RAG` (pesos elegidos por calibración y editables por el Administrador).
-4. **Mapas de calor:** Grad-CAM sobre el último bloque del ViT con objetivo "similitud con el prompt positivo menos
-   el negativo", restringido a una máscara torácica clásica (CLAHE + Otsu + envolvente convexa, sin entrenamiento),
-   suavizado y con caja de la región de mayor masa.
-5. **RAG de conocimiento:** fragmentos de `ai-service/knowledge/*.md` (glosario Fleischner, Radiopaedia, MedlinePlus,
-   BTS) embebidos con `multilingual-e5-small` en `rag_knowledge`.
-6. **Informe:** el LLM de Ollama recibe solo los hallazgos detectados, una oración guía por hallazgo, el conocimiento y
-   los casos similares, y debe responder un **JSON con esquema** (el `finding_id` está restringido a los hallazgos
-   detectados). Se valida: se descartan hallazgos inventados, texto copiado del contexto e impresiones que contradicen
-   los hallazgos; lo descartado se completa con **plantillas**. Si Ollama no responde en `LLM_TIMEOUT_S` (60 s) el
-   informe entero sale por plantillas. La sección *Técnica* es siempre fija. Cada oración guarda su hallazgo, su
-   confianza, los casos y fragmentos que la sustentan.
+1. **Visión:** BiomedCLIP (`microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224`) codifica la radiografía
+   (rellenada a cuadrado, 224 px) en un embedding de 512 dimensiones.
+2. **Hallazgos:** zero-shot + votos de los 15 casos más similares + linear probe, fusionados con los pesos del modo
+   activo; estados *presente* / *dudoso* / *ausente* según los umbrales por hallazgo.
+3. **Triaje:** al subir un estudio se ejecuta solo esta etapa; si un hallazgo urgente sale "presente" el estudio se
+   marca URGENTE.
+4. **Mapas de calor:** Grad-CAM sobre el último bloque del ViT (objetivo: similitud con el prompt positivo menos el
+   negativo), restringido a una máscara torácica, con la caja de la región de mayor masa. Validado contra cajas de
+   radiólogo de NIH ChestX-ray14 (`reports/heatmap_iou.md`).
+5. **RAG de conocimiento:** fragmentos de `ai-service/knowledge/*.md` embebidos con `multilingual-e5-small`.
+6. **Informe:** el LLM recibe los hallazgos detectados, oraciones guía, conocimiento, casos similares y **dos ejemplos
+   few-shot** construidos con la redacción sugerida de la base de conocimiento; debe devolver JSON con esquema. Se
+   descartan hallazgos inventados, texto copiado e impresiones contradictorias, y se reemplaza toda oración cuya
+   redacción no coincide con su estado ("dudoso" debe ser prudente; "presente", afirmativo). Sin LLM, plantillas.
+7. **Asistente de consulta:** recupera conocimiento y casos del análisis, responde en español citando [C#]/[K#] y
+   elimina citas inexistentes; sin LLM devuelve los fragmentos recuperados.
 
 ---
 
@@ -314,60 +381,61 @@ make test          # PowerShell: .\scripts\radioasist.ps1 test
 
 ```
 .
-├── docker-compose.yml          # base, 100 % CPU
+├── docker-compose.yml          # base CPU + perfiles tools (indexer, screenshots) y public (cloudflared)
 ├── docker-compose.gpu.yml      # override GPU (RTX 5070, cu128)
 ├── docker-compose.debug.yml    # publica Ollama en 127.0.0.1:11435
 ├── .env.example / .env.lab.example
-├── Makefile · scripts/radioasist.ps1
-├── ai-service/                 # FastAPI + BiomedCLIP + RAG + Grad-CAM + informe
-│   ├── app/                    # vision, findings, heatmaps, rag/, report/, analyzer, main
-│   ├── config/findings.yaml    # hallazgos, prompts, umbrales base, plantillas
+├── Makefile · scripts/radioasist.ps1 · scripts/screenshots.py
+├── ai-service/
+│   ├── app/                    # vision, findings, probe, batch, metrics, heatmaps, rag/, report/ (chat), analyzer, main
+│   ├── config/                 # findings.yaml (hallazgos, umbrales, urgentes), probe.yaml (hiperparámetros)
+│   ├── indexer/                # run.py, splits.py (partición formal)
 │   ├── knowledge/              # documentos de conocimiento con fuentes
-│   ├── indexer/run.py          # subconjunto HF → pgvector + demo_images
-│   ├── scripts/                # calibrate.py, evaluate.py
+│   ├── models/                 # probe_v1*.pt, fusion_v1.json
+│   ├── scripts/                # train_probe, fit_fusion, evaluate, heatmap_iou, calibrate
 │   └── tests/
-├── backend/                    # FastAPI + SQLAlchemy + Alembic + seed
-│   ├── app/routers/            # auth_users, clinical, studies, portal_admin
-│   ├── alembic/
-│   └── tests/
+├── backend/                    # FastAPI + SQLAlchemy + Alembic (0001, 0002) + PDF + seed
 ├── frontend/                   # React + Vite + TypeScript + Tailwind (español)
-├── data/DATASET_CARD.md        # origen, licencia, partición y conteos del subconjunto
+├── data/                       # DATASET_CARD.md, splits.json
 ├── demo_images/                # 10 radiografías de prueba (no indexadas)
-├── reports/                    # calibration.md, metrics.md/json, gráficos
-└── ROADMAP.md                  # funcionalidades futuras [F] por rol
+├── reports/                    # metrics, figuras, errors/, screenshots/, tensorboard/, heatmap_iou
+├── LICENSE                     # MIT (código) + nota de licencias de datos y modelos
+└── ROADMAP.md
 ```
 
 ---
 
 ## Limitaciones y problemas conocidos
 
-- **Rendimiento diagnóstico modesto.** BiomedCLIP se usa sin ajuste fino (zero-shot + kNN). Los hallazgos
-  frecuentes (normal, cardiomegalia, derrame) se separan razonablemente; los **raros** (neumotórax, edema, nódulo)
-  tienen muy pocos ejemplos en el subconjunto y su detección es poco fiable. Ver `reports/metrics.md`.
-- **Etiquetas débiles:** salen de los campos MeSH/Problems de Open-I, no de una lectura dedicada; hay ruido.
-- **Los mapas de calor son explicaciones aproximadas** (Grad-CAM de un modelo zero-shot), no segmentaciones. No hay
-  cajas de referencia para medir IoU.
-- **LLM pequeño en CPU:** qwen2.5:1.5b a veces devuelve texto que la validación descarta (copiado del contexto o
-  contradictorio); esas oraciones se completan con plantillas y la interfaz lo indica. En la PC del laboratorio
-  (qwen2.5:7b en GPU) la redacción es más fluida.
-- **Informes de referencia en inglés:** los casos similares muestran el informe original de Open-I en inglés; las
-  métricas de texto se calculan en inglés.
-- **Sin separación a nivel de paciente:** Open-I no publica el identificador de paciente.
-- Solo proyección **frontal**, PNG/JPG (DICOM queda para el futuro), sin comparación con estudios previos.
-- La memoria del PC del equipo (≈ 7,4 GB para Docker) no permite cargar dos copias de los modelos a la vez: por eso
-  `index`, `calibrate` y `eval` pausan el ai-service.
+- **Etiquetas débiles y pocos casos raros:** las etiquetas salen de MeSH/Problems de Open-I. Neumotórax tiene 16 casos
+  de entrenamiento y 3 de prueba, edema 68 y 9: sus métricas tienen intervalos de confianza muy amplios y su detección
+  no es fiable. El triaje URGENTE es una ayuda de priorización, **no** un sistema de alerta clínica.
+- **Un solo hospital (EE. UU.)** y separación por estudio, no por paciente (Open-I no publica el identificador).
+- **Mapas de calor aproximados:** explican el modelo, no segmentan la lesión; la IoU con cajas de radiólogo es baja.
+- **LLM pequeño en CPU:** qwen2.5:1.5b produce oraciones que la validación reemplaza por plantillas; la interfaz lo
+  indica. Los informes de referencia y las métricas de texto están en inglés.
+- **Sesgo por edad no medible:** la edad está anonimizada en Open-I; el sexo se infiere del texto y falta en muchos
+  estudios.
+- Solo proyección frontal en PNG/JPG (sin DICOM). Con ~7,4 GB para Docker no caben dos copias de los modelos, por eso
+  los scripts pesados pausan el ai-service.
 
 ---
 
-## Aviso ético y de datos
+## Ética, privacidad y licencias
 
-- **Uso académico.** El sistema no reemplaza el juicio clínico ni la lectura de un radiólogo. El paciente **nunca** ve
-  resultados de IA sin la firma del médico y solo accede a sus propios datos (controlado en el backend, no solo en la
-  interfaz).
-- **Datos:** subconjunto de la *Indiana University Chest X-ray Collection* (OpenI, NLM) obtenido de Hugging Face
-  (`ykumards/open-i`), desidentificado por la fuente, licencia **CC BY-ND 4.0**; ver `data/DATASET_CARD.md`.
-  Las radiografías subidas al sistema se re-codifican para **eliminar sus metadatos**.
-- **Modelos:** BiomedCLIP (MIT, Microsoft), multilingual-e5-small (MIT), Qwen2.5 (licencia de Qwen) vía Ollama.
-- **Sesgos:** un único hospital de EE. UU., población y equipos no representativos del contexto local.
-- **Responsabilidad:** las correcciones del médico se registran como feedback y en la bitácora de auditoría; los
-  casos solo entran al índice tras la aprobación del Administrador.
+- **Uso académico, decisión humana.** El sistema no reemplaza el juicio clínico. El paciente **nunca** ve resultados de
+  IA sin la firma del médico y solo accede a sus propios datos (controlado en el backend). El PDF lleva el aviso
+  "Informe preliminar asistido por IA, validado por el médico".
+- **Protección de datos personales (Ley N.° 29733, Perú, y su reglamento D.S. 016-2024-JUS).** En un uso real los datos
+  de salud son *datos sensibles*: requieren consentimiento expreso, finalidad determinada, medidas de seguridad y
+  registro del banco de datos ante la ANPD. El prototipo aplica minimización (las imágenes se re-codifican sin
+  metadatos), control de acceso por rol, auditoría de cada lectura, edición, firma y descarga, contraseñas con bcrypt,
+  límite de intentos de login y servicios internos no expuestos. Solo usa datos ficticios y un dataset público
+  desidentificado.
+- **Sesgos:** datos de un único hospital estadounidense, sin edad y con sexo incompleto; poblaciones, equipos y
+  prevalencias del contexto local pueden diferir. Las métricas por subgrupo están en `reports/metrics.md`.
+- **ODS 3 (Salud y bienestar):** el objetivo es reducir el tiempo de reporte y priorizar estudios críticos en
+  consultorios con poco acceso a radiólogos, siempre con el médico como responsable.
+- **Licencias:** código bajo **MIT** ([`LICENSE`](LICENSE)). Datos Open-I bajo **CC BY-ND 4.0** (las imágenes no se
+  redistribuyen modificadas). Cajas de validación de NIH ChestX-ray14 (NIH Clinical Center, uso libre con cita).
+  BiomedCLIP (MIT), multilingual-e5-small (MIT), Qwen2.5 (licencia de Qwen) se descargan en tiempo de ejecución.

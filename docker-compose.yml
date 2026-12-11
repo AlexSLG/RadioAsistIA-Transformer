@@ -204,7 +204,7 @@ services:
     depends_on:
       frontend:
         condition: service_healthy
-    command: ["sh", "-c", "pip install -q --no-cache-dir pymupdf==1.25.1 && python scripts/screenshots.py"]
+    command: ["sh", "-c", "pip install -q --no-cache-dir --break-system-packages playwright==1.49.1 pymupdf==1.25.1 && python scripts/screenshots.py"]
 
 volumes:
   pg_data:
