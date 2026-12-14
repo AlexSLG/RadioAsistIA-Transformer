@@ -1,3 +1,4 @@
+# Enlace al sistema: https://king-trace-location-pizza.trycloudflare.com/login
 # RadioAsist IA
 
 Prototipo académico de **apoyo al informe preliminar de radiografías de tórax** para un consultorio pequeño.
